@@ -1,0 +1,40 @@
+# Secrets and environment files (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+supabase/.env
+
+# Dependencies and builds
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+
+# Logs and caches
+*.log
+npm-debug.log*
+.turbo/
+.cache/
+
+# Local database data and backups
+*.sql.bak
+*.dump
+backups/
+pgdata/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# Cloudflare
+.wrangler/
+.dev.vars
