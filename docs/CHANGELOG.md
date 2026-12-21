@@ -12,3 +12,5 @@
 - SPA UX rework: grouped sidebar + mobile bottom bar with More sheet; POS redesigned (search, categories, big tiles, quick cash, live change, floating review bar, manager-PIN modal); online board hidden from nav.
 
 - DB 000011/000012: attendance_events (immutable), attendance_corrections, attendance_summary, shifts (open/close/seal). SPA: Attendance + Shifts screens; Facebook link in footer.
+
+- SPA: Report center (CSV/print), Website editor, Promotions/Privacy/Terms pages, approvals inbox across modules; modals close on navigation.

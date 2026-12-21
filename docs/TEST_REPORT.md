@@ -29,6 +29,8 @@ All DB tests ran inside a transaction that was rolled back (nothing persisted).
 | H-03 | Manager closes: expected = opening + cash sales | 1000+79 = 1079, variance 0 | 1079.00 / 0.00 | PASS |
 | H-04 | Edit closed shift | Blocked | Blocked | PASS |
 | U-03 | Attendance and Shifts screens with mock server (desktop+phone): punch button states, team table, correction approve buttons, close shift → report modal | Works | Works, no JS errors | PASS (frontend only) |
+| W-01 | site_content upsert by owner; cashier write | Owner ok, cashier blocked | As expected | PASS |
+| U-04 | Report center + Website editor + legal pages with mock server (desktop+phone): search, sort, CSV file content, print window, drill-down to receipt, promos page shows saved text, approvals inbox | Works | Works, no JS errors | PASS (frontend only) |
 | U-01 | Page loads (#/ #/menu #/login #/account #/staff/*) in Chromium, no JS errors | No errors | No errors | PASS (static, no backend) |
 | NOT TESTED | Real login, employee creation via Edge Function, valid manager PIN, POS/Kitchen UI against live site, print, tablet/phone, refunds, purchase flow, backups | — | — | NOT RUN |
 | U-02 | Simulated cashier (mock server, Chromium desktop+phone): login by Employee ID, nav limited to POS/Menu/Alerts, add items, quick cash, charge, receipt, discount → manager PIN → authorized sale | All steps work | As expected, no JS errors | PASS (frontend only; mock server, not real Supabase) |
