@@ -14,5 +14,11 @@ All DB tests ran inside a transaction that was rolled back (nothing persisted).
 | K-04 | Kitchen user creates a sale | Blocked | Blocked | PASS |
 | S-01 | Cashier reads audit_log / product_costs / suppliers | 0 rows | 0 rows | PASS |
 | S-02 | Cashier updates product price / adjusts stock / sets store status | Blocked/0 rows | Blocked | PASS |
+| P-01 | Ingredient add, stock receipt, waste without note | Waste blocked without note | Blocked | PASS |
+| P-02 | Manager edits recipe | Blocked (owner/admin only) | Blocked | PASS |
+| P-03 | Manager's purchase request self-approved | Blocked | Blocked | PASS |
+| P-04 | Owner approves, partial then full receiving | partially_received → received | As expected | PASS |
+| P-05 | Sale of 2 drinks with recipe 18 g, kitchen completes ticket | Stock 600 − 36 = 564 | 564 | PASS |
+| P-06 | finance_summary, system_health as owner | Return data | OK | PASS |
 | U-01 | Page loads (#/ #/menu #/login #/account #/staff/*) in Chromium, no JS errors | No errors | No errors | PASS (static, no backend) |
 | NOT TESTED | Real login, employee creation via Edge Function, valid manager PIN, POS/Kitchen UI against live site, print, tablet/phone, refunds, purchase flow, backups | — | — | NOT RUN |

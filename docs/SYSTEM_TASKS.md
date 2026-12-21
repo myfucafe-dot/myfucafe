@@ -7,11 +7,11 @@
 | T-004 | POS + manager PIN discount UI | Built, needs browser test + PINs set |
 | T-005 | Kitchen display | Built, needs browser test |
 | T-006 | Approval Center v2 (levels, thresholds, revision, executing/failed) | Not started |
-| T-007 | Recipes/BOM UI, inventory UI, ingredient consumption reports | Not started (tables exist) |
-| T-008 | Procurement + suppliers UI | Not started (tables exist) |
+| T-007 | Recipes/BOM UI, ingredients + stock ledger UI | Built, DB-tested, needs browser test (no ingredients entered yet) |
+| T-008 | Procurement + suppliers UI (single-line requests, partial receiving) | Built, DB-tested, needs browser test |
 | T-009 | Attendance UI + corrections | Not started |
-| T-010 | Finance UI, cash drawer, shifts, refunds | Not started |
-| T-011 | Owner Command Center with drill-down | Not started |
+| T-010 | Finance UI (done, labelled actual/calculated); cash drawer, shifts, refunds | Partly done |
+| T-011 | Owner Command Center with drill-down links | Built (needs browser test); no attendance tile yet |
 | T-012 | Reports (filters, CSV, print) | Not started |
 | T-013 | Website/Facebook management | Not started |
 | T-014 | System Admin + System Updates | Not started |
