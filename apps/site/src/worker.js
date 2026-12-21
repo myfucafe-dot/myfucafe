@@ -1,7 +1,7 @@
 // MYFU CAFE - serves the static site and proxies /api/* to Supabase
 // so the browser never sees the Supabase project URL.
 // Set once:  npx wrangler secret put SUPABASE_URL   (value: https://<ref>.supabase.co)
-const ALLOW = ['/rest/v1/', '/auth/v1/'];
+const ALLOW = ['/rest/v1/', '/auth/v1/', '/functions/v1/staff-admin'];
 const PASS = ['apikey','authorization','content-type','prefer','accept','accept-profile','content-profile','range','x-client-info'];
 
 // Security headers for every page and asset. 'unsafe-inline' is still needed for scripts because the

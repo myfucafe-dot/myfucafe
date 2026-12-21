@@ -1,0 +1,20 @@
+# System tasks (shared register) — owner: Kian Luzon
+| ID | Task | Status |
+|---|---|---|
+| T-001 | Audit + docs | Done (this file set) |
+| T-002 | Employee accounts without email (Edge Function + Staff screen) | Built, needs browser test |
+| T-003 | Cashier = POS + Menu only | Done in UI; DB tested |
+| T-004 | POS + manager PIN discount UI | Built, needs browser test + PINs set |
+| T-005 | Kitchen display | Built, needs browser test |
+| T-006 | Approval Center v2 (levels, thresholds, revision, executing/failed) | Not started |
+| T-007 | Recipes/BOM UI, inventory UI, ingredient consumption reports | Not started (tables exist) |
+| T-008 | Procurement + suppliers UI | Not started (tables exist) |
+| T-009 | Attendance UI + corrections | Not started |
+| T-010 | Finance UI, cash drawer, shifts, refunds | Not started |
+| T-011 | Owner Command Center with drill-down | Not started |
+| T-012 | Reports (filters, CSV, print) | Not started |
+| T-013 | Website/Facebook management | Not started |
+| T-014 | System Admin + System Updates | Not started |
+| T-015 | Turnstile, PayMongo (test mode) | Needs owner accounts/keys |
+| T-016 | Move all applied migrations into Git; DATABASE_SCHEMA.md, API_DOCUMENTATION.md | Not started |
+| T-017 | Playwright end-to-end suite | Not started |
