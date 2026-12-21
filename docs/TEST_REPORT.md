@@ -20,6 +20,15 @@ All DB tests ran inside a transaction that was rolled back (nothing persisted).
 | P-04 | Owner approves, partial then full receiving | partially_received → received | As expected | PASS |
 | P-05 | Sale of 2 drinks with recipe 18 g, kitchen completes ticket | Stock 600 − 36 = 564 | 564 | PASS |
 | P-06 | finance_summary, system_health as owner | Return data | OK | PASS |
+| A-01 | Attendance events cannot be updated/deleted; direct insert blocked | Blocked | Blocked | PASS |
+| A-02 | Invalid sequences (double time-in, break-in first, time-out on break) | Blocked | Blocked | PASS |
+| A-03 | Correction: future time, other employee, cashier deciding, manager deciding own, deciding twice | Blocked | Blocked | PASS |
+| A-04 | Manager approves correction | Separate correction event added, original kept | 3 events (in, break_out, correction) | PASS |
+| H-01 | Shift: second open, cashier open, owner close, cashier close | Blocked | Blocked | PASS |
+| H-02 | Close with cash mismatch and no note | Blocked | Blocked | PASS |
+| H-03 | Manager closes: expected = opening + cash sales | 1000+79 = 1079, variance 0 | 1079.00 / 0.00 | PASS |
+| H-04 | Edit closed shift | Blocked | Blocked | PASS |
+| U-03 | Attendance and Shifts screens with mock server (desktop+phone): punch button states, team table, correction approve buttons, close shift → report modal | Works | Works, no JS errors | PASS (frontend only) |
 | U-01 | Page loads (#/ #/menu #/login #/account #/staff/*) in Chromium, no JS errors | No errors | No errors | PASS (static, no backend) |
 | NOT TESTED | Real login, employee creation via Edge Function, valid manager PIN, POS/Kitchen UI against live site, print, tablet/phone, refunds, purchase flow, backups | — | — | NOT RUN |
 | U-02 | Simulated cashier (mock server, Chromium desktop+phone): login by Employee ID, nav limited to POS/Menu/Alerts, add items, quick cash, charge, receipt, discount → manager PIN → authorized sale | All steps work | As expected, no JS errors | PASS (frontend only; mock server, not real Supabase) |

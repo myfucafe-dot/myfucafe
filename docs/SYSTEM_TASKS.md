@@ -9,7 +9,8 @@
 | T-006 | Approval Center v2 (levels, thresholds, revision, executing/failed) | Not started |
 | T-007 | Recipes/BOM UI, ingredients + stock ledger UI | Built, DB-tested, needs browser test (no ingredients entered yet) |
 | T-008 | Procurement + suppliers UI (single-line requests, partial receiving) | Built, DB-tested, needs browser test |
-| T-009 | Attendance UI + corrections | Not started |
+| T-009 | Attendance: immutable punch events, sequence rules, corrections approved by Manager, team summary | Built + DB-tested. Facial recognition NOT started (needs Owner decision, consent + privacy review) |
+| T-018 | Shifts: open, Manager-only close, sealed End-of-Shift Report, cash reconciliation | Built + DB-tested. PDF/XLSX export not done (print only) |
 | T-010 | Finance UI (done, labelled actual/calculated); cash drawer, shifts, refunds | Partly done |
 | T-011 | Owner Command Center with drill-down links | Built (needs browser test); no attendance tile yet |
 | T-012 | Reports (filters, CSV, print) | Not started |
