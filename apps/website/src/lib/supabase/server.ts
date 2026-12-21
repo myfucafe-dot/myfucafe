@@ -26,7 +26,8 @@ export async function createClient() {
   });
 }
 
-export type Role = "owner" | "cashier" | "kitchen" | "customer";
+import type { Role } from "@/lib/roles";
+export type { Role };
 
 /** The signed-in user and their profile row, or null if signed out. */
 export async function getCurrentProfile() {

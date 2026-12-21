@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
+import { canAccess } from "@/lib/roles";
 import PosClient, { type PosProduct, type StoreSettings } from "./PosClient";
 
 export const metadata = { title: "POS · MYFU Café" };
@@ -10,13 +11,13 @@ export default async function PosPage() {
   if (!ctx) redirect("/login?next=/pos");
 
   const { user, profile } = ctx;
-  const allowed = profile?.active && (profile.role === "owner" || profile.role === "cashier");
+  const allowed = profile?.active && canAccess(profile.role, "pos");
   if (!allowed) {
     return (
       <div className="max-w-md">
         <h1 className="font-serif text-3xl font-bold text-esp">Not allowed</h1>
         <p className="mt-3 text-mute">
-          This area is for the owner and cashiers only. If you should have access, ask the owner to
+          This area is for cashiers, managers, admins and the owner only. If you should have access, ask the owner to
           update your role.
         </p>
         <Link href="/" className="mt-4 inline-block font-semibold text-brown underline">

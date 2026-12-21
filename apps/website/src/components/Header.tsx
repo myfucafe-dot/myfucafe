@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import { logout } from "@/app/auth/actions";
+import { AREA_LABEL, areasFor } from "@/lib/roles";
 
 const link = "rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10";
 
@@ -13,7 +14,7 @@ export default async function Header() {
     ctx = null;
   }
   const role = ctx?.profile?.active ? ctx.profile.role : null;
-  const staff = role === "owner" || role === "cashier";
+  const areas = areasFor(role);
 
   return (
     <header className="bg-esp text-ivory">
@@ -28,11 +29,11 @@ export default async function Header() {
           <Link href="/about" className={link}>
             About
           </Link>
-          {staff && (
-            <Link href="/pos" className={link}>
-              POS
+          {areas.map((a) => (
+            <Link key={a} href={`/${a}`} className={link}>
+              {AREA_LABEL[a]}
             </Link>
-          )}
+          ))}
           {ctx ? (
             <>
               <Link href="/account" className={link}>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
+import { AREA_LABEL, ROLE_LABEL, areasFor } from "@/lib/roles";
 
 export const metadata = { title: "My account · MYFU Café" };
 
@@ -10,7 +11,7 @@ export default async function AccountPage() {
 
   const { user, profile } = ctx;
   const role = profile?.role ?? "customer";
-  const staff = profile?.active && (role === "owner" || role === "cashier");
+  const areas = profile?.active ? areasFor(role) : [];
 
   return (
     <div className="max-w-xl">
@@ -18,16 +19,17 @@ export default async function AccountPage() {
       <dl className="mt-4 divide-y divide-line rounded-2xl border border-line bg-card">
         <Row label="Name" value={profile?.full_name || "—"} />
         <Row label="Email" value={user.email ?? "—"} />
-        <Row label="Role" value={role} />
+        <Row label="Role" value={ROLE_LABEL[role]} />
         {profile && !profile.active && <Row label="Status" value="Disabled. Please contact the owner." />}
       </dl>
-      {staff && (
-        <Link
-          href="/pos"
-          className="mt-6 inline-block rounded-xl bg-brown px-5 py-3 font-semibold text-white hover:bg-esp"
-        >
-          Open the POS
-        </Link>
+      {areas.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-3">
+          {areas.map((a) => (
+            <Link key={a} href={`/${a}`} className="rounded-xl bg-brown px-5 py-3 font-semibold text-white hover:bg-esp">
+              {AREA_LABEL[a]}
+            </Link>
+          ))}
+        </div>
       )}
       {role === "customer" && (
         <p className="mt-6 text-sm text-mute">Order history and tracking will appear here once online ordering is ready.</p>
