@@ -6,3 +6,5 @@
 - Added source copy of Edge Function `staff-admin`.
 
 - SPA: Command center, Ingredients + stock ledger, Recipes, Purchasing (suppliers, requests, approve, partial receive), Finance (actual vs calculated, expenses).
+
+- DB 000010: service_role grants so the staff-admin function can create/reset employees (was failing with 403).
