@@ -8,3 +8,5 @@
 - SPA: Command center, Ingredients + stock ledger, Recipes, Purchasing (suppliers, requests, approve, partial receive), Finance (actual vs calculated, expenses).
 
 - DB 000010: service_role grants so the staff-admin function can create/reset employees (was failing with 403).
+
+- SPA UX rework: grouped sidebar + mobile bottom bar with More sheet; POS redesigned (search, categories, big tiles, quick cash, live change, floating review bar, manager-PIN modal); online board hidden from nav.

@@ -22,3 +22,4 @@ All DB tests ran inside a transaction that was rolled back (nothing persisted).
 | P-06 | finance_summary, system_health as owner | Return data | OK | PASS |
 | U-01 | Page loads (#/ #/menu #/login #/account #/staff/*) in Chromium, no JS errors | No errors | No errors | PASS (static, no backend) |
 | NOT TESTED | Real login, employee creation via Edge Function, valid manager PIN, POS/Kitchen UI against live site, print, tablet/phone, refunds, purchase flow, backups | — | — | NOT RUN |
+| U-02 | Simulated cashier (mock server, Chromium desktop+phone): login by Employee ID, nav limited to POS/Menu/Alerts, add items, quick cash, charge, receipt, discount → manager PIN → authorized sale | All steps work | As expected, no JS errors | PASS (frontend only; mock server, not real Supabase) |
