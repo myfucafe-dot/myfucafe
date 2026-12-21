@@ -19,8 +19,9 @@ export default async function Header() {
   return (
     <header className="bg-esp text-ivory">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <Link href="/" className="font-serif text-2xl font-bold tracking-[0.14em]">
-          MYFU
+        <Link href="/" aria-label="MYFU Café home" className="rounded-lg bg-white px-3 py-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/img/logo.png" alt="MYFU Café" className="h-9 w-auto" />
         </Link>
         <nav className="flex flex-wrap items-center gap-1">
           <Link href="/menu" className={link}>

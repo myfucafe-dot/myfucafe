@@ -6,7 +6,7 @@ import { ROLE_LABEL, type Role } from "@/lib/roles";
 
 export type StaffMember = { id: string; full_name: string; username: string | null; role: Role; active: boolean };
 
-export default function StaffRow({ m, me, viewer }: { m: StaffMember; me: boolean; viewer: Role }) {
+export default function StaffRow({ m, me, viewer, children }: { m: StaffMember; me: boolean; viewer: Role; children?: React.ReactNode }) {
   const [rs, roleAction, rp] = useActionState(changeRole, {});
   const [as, activeAction, ap] = useActionState(changeActive, {});
   // Admins cannot touch admin/owner accounts. The database enforces this too.
@@ -51,6 +51,7 @@ export default function StaffRow({ m, me, viewer }: { m: StaffMember; me: boolea
           {rs.error || as.error}
         </p>
       )}
+      {children}
     </li>
   );
 }

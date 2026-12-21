@@ -12,6 +12,7 @@ type Item = {
   track_stock: boolean;
   stock_qty: number;
   category_id: string | null;
+  image: string;
 };
 
 export default async function MenuPage() {
@@ -30,7 +31,7 @@ export default async function MenuPage() {
         .order("name"),
       supabase
         .from("products")
-        .select("id, name, price, icon, track_stock, stock_qty, category_id")
+        .select("id, name, price, icon, track_stock, stock_qty, category_id, image")
         .eq("active", true)
         .order("name"),
     ]);
@@ -82,9 +83,14 @@ function Section({ title, list }: { title: string; list: Item[] }) {
               key={i.id}
               className={`flex items-center gap-3 rounded-2xl border border-line bg-card p-4 ${out ? "opacity-50" : ""}`}
             >
-              <span className="text-3xl" aria-hidden="true">
-                {i.icon}
-              </span>
+              {i.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={i.image} alt="" loading="lazy" className="h-20 w-16 shrink-0 rounded-lg object-cover" />
+              ) : (
+                <span className="text-3xl" aria-hidden="true">
+                  {i.icon}
+                </span>
+              )}
               <div className="flex-1">
                 <p className="font-semibold">{i.name}</p>
                 {out && <p className="text-xs font-bold text-bad">Sold out</p>}

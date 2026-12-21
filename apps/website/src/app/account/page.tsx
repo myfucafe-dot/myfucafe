@@ -22,6 +22,9 @@ export default async function AccountPage() {
         <Row label="Role" value={ROLE_LABEL[role]} />
         {profile && !profile.active && <Row label="Status" value="Disabled. Please contact the owner." />}
       </dl>
+      <Link href="/account/password" className="mt-4 inline-block text-sm font-semibold text-brown underline">
+        Change my password
+      </Link>
       {areas.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-3">
           {areas.map((a) => (

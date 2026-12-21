@@ -28,7 +28,7 @@ export const AREA_LABEL: Record<Area, string> = {
   kitchen: "Kitchen",
   manager: "Manager",
   admin: "Admin",
-  owner: "Owner",
+  owner: "Owner settings",
 };
 
 export function canAccess(role: Role | null | undefined, area: Area): boolean {
