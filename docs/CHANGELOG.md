@@ -43,3 +43,7 @@
 - Basic liveness check (head turn, landmark yaw range >= 0.10 within 9 s) and double confirmation (two separate frontal frames must return the same person). Owner can switch the head-turn check off in Face attendance (`site_content.face_liveness`).
 - Enrolment accepts only frontal samples (5 recommended).
 - Measured with sample photos (20 faces, tiny detector): different people min distance 0.503 (0 pairs under 0.50); same face with synthetic light/blur/rotation changes max 0.343. Small, mostly frontal, artificial variations: NOT a calibration on MYFU staff. Thresholds 0.45 / margin 0.06 and the head-turn threshold must be tested with the real team on the real tablet. A video replay may still fool the head-turn check; still photos are rejected.
+
+## 2026-12-22 - Head-turn check is now opt-in
+
+- The head-turn liveness check is OFF by default (it is not calibrated on real people and could block real staff). The Owner can turn it on in Face attendance after testing with the whole team.
