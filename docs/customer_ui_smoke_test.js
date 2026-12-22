@@ -1,0 +1,31 @@
+const {chromium}=require('playwright');const SCR='/home/claude/work/shots/';
+const cats=[{id:'c1',name:'Iced Coffee',sort_order:1},{id:'c2',name:'Sparkling',sort_order:2},{id:'c3',name:'Chocolate and Matcha',sort_order:3}];
+const mk=(code,name,price,c,img)=>({id:code,code,name,price,category_id:c,active:true,image:img});
+const prods=[mk('SP04','Blue Ocean Soda - L',99,'c2','/img/products/blue-ocean-soda.jpg'),mk('SP03','Blue Ocean Soda - M',79,'c2','/img/products/blue-ocean-soda.jpg'),mk('CM02','Choco Chill - L',109,'c3','/img/products/choco-chill.jpg'),mk('CM01','Choco Chill - M',89,'c3','/img/products/choco-chill.jpg'),mk('MC02','Comfort Latte',140,'c1','/img/products/comfort-latte.jpg'),mk('MC07','MYFU Signature Blend',155,'c1','/img/products/signature-blend.jpg')];
+(async()=>{const b=await chromium.launch();
+for(const [tag,vp] of [['d',{width:1280,height:800}],['m',{width:390,height:800}]]){
+ const ctx=await b.newContext({viewport:vp});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.route('**/api/**',async r=>{const u=new URL(r.request().url()),path=u.pathname.replace(/^\/api/,''),acc=r.request().headers()['accept']||'';
+  const J=(o,s=200)=>r.fulfill({status:s,contentType:'application/json',body:JSON.stringify(o)});
+  if(path.startsWith('/rest/v1/products'))return J(prods);if(path.startsWith('/rest/v1/categories'))return J(cats);
+  if(path.startsWith('/rest/v1/site_content'))return J([{key:'tagline',value:'A little comfort.'},{key:'address',value:'City of Calamba, Laguna'}]);
+  if(path.startsWith('/rest/v1/store_status'))return J({id:1,accepting_orders:true,hours:''});
+  if(path.startsWith('/auth/v1/token'))return J({error:'invalid_grant',error_description:'Invalid login credentials'},400);
+  if(path.includes('track_order'))return J({order_no:'MYFU-1',status:'ready',payment_status:'unpaid',payment_method:'GCASH',items:[{name:'Comfort Latte',qty:1,line_total:140}],total:140,reject_reason:''});
+  return J([]);});
+ await p.goto('http://127.0.0.1:8123/index.html');await p.waitForSelector('.pcard');
+ const home=await p.locator('.pcard .nm').allInnerTexts();console.log(tag,'home cards:',home.join(' | '));
+ await p.screenshot({path:SCR+tag+'_home.png'});
+ console.log(tag,'nav links visible:',await p.locator('nav.main a:visible').count());
+ await p.goto('http://127.0.0.1:8123/index.html#/menu');await p.waitForSelector('.pcard');
+ console.log(tag,'menu order:',(await p.locator('.pcard .nm').allInnerTexts()).join(' | '));
+ await p.click('[data-add="SP03"]');await p.waitForTimeout(300);
+ console.log(tag,'toast:',await p.locator('#toast').innerText(),'| badge:',await p.locator('.cartbtn b').innerText());
+ await p.screenshot({path:SCR+tag+'_menu.png'});
+ await p.goto('http://127.0.0.1:8123/index.html#/cart');await p.waitForSelector('.line');console.log(tag,'cart line:',await p.locator('.line b').first().innerText());
+ await p.goto('http://127.0.0.1:8123/index.html#/visit');await p.waitForTimeout(300);console.log(tag,'visit hours text:',(await p.locator('.card p').nth(1).innerText()).replace(/\n/g,' / '));
+ await p.goto('http://127.0.0.1:8123/index.html#/track/abc');await p.waitForSelector('.steps');console.log(tag,'track tags:',(await p.locator('.tag').allInnerTexts()).join(' | '));
+ await p.goto('http://127.0.0.1:8123/index.html#/login');await p.fill('#e','TCash1');await p.fill('#pw','wrong');await p.press('#pw','Enter');await p.waitForTimeout(600);console.log(tag,'login error via Enter:',await p.locator('#er').innerText());
+ await p.screenshot({path:SCR+tag+'_login.png'});
+ console.log(tag,'page errors:',errs.length?errs:'none');await ctx.close()}
+await b.close()})();

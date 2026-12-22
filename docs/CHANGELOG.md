@@ -14,3 +14,9 @@
 - DB 000011/000012: attendance_events (immutable), attendance_corrections, attendance_summary, shifts (open/close/seal). SPA: Attendance + Shifts screens; Facebook link in footer.
 
 - SPA: Report center (CSV/print), Website editor, Promotions/Privacy/Terms pages, approvals inbox across modules; modals close on navigation.
+
+## 2026-12-22 — Wording, grammar and UI polish
+- Customer: fixed duplicate "Locations/Contact" menu (now "Visit us"); phone now has a scrollable menu row; sizes shown as (Large)/(Medium); Home shows one card per drink (no duplicate sizes); menu ordered by category; opening-hours placeholder; clearer login error; Enter key submits login/register.
+- Staff/Manager/Owner: "Reports" renamed "Sales overview", "Report center" renamed "Reports"; "Out" → "Log out"; plural fixes; "(PHP)" → "(₱)"; status and payment labels shown in plain words (Ready, GCash, Pick-up…) including in report tables/CSV.
+- UI: card hover, button press, focus ring, fade-in on page change, popup/sheet animation, toast animation, cart badge bump, table row hover.
+- Data: owner profile name capitalised ("Kian Luzon").
