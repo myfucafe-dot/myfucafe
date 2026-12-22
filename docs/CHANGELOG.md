@@ -25,3 +25,10 @@
 - New `#/kiosk` portal, Face attendance page (enrol with consent, remove, kiosk setup, retention, kiosk log with photos), server-side matching, Manager-approved manual punch. See docs/FACE_ATTENDANCE.md.
 - Fixed: first-ever Time in could not be recorded (found by test); kiosk off now frees the account; sidebar now scrolls on short screens.
 - Camera is now allowed for this site only (Permissions-Policy camera=(self)).
+
+## 2026-12-22 — Legal pages and internal/public separation
+- Privacy Policy (13 sections), Terms & Conditions (15 sections) and new "How ordering works" page, with contents list, effective date, version and print/PDF. Customer-facing only: no staff, audit or biometric-kiosk details.
+- Removed the "draft" banner from the public legal pages. No legal-compliance claim is made on them.
+- Public login now asks for Email only. Staff sign-in moved to `/#/stafflogin` (not linked publicly). Staff, sign-in and kiosk pages are marked noindex.
+- Employee face-attendance notice is now 9 sections (internal, shown only when enrolling) and is version MYFU-FACE-v2.
+- Kiosk detection hardened. Docs index marked INTERNAL.
