@@ -20,3 +20,8 @@
 - Staff/Manager/Owner: "Reports" renamed "Sales overview", "Report center" renamed "Reports"; "Out" → "Log out"; plural fixes; "(PHP)" → "(₱)"; status and payment labels shown in plain words (Ready, GCash, Pick-up…) including in report tables/CSV.
 - UI: card hover, button press, focus ring, fade-in on page change, popup/sheet animation, toast animation, cart badge bump, table row hover.
 - Data: owner profile name capitalised ("Kian Luzon").
+
+## 2026-12-22 — Face attendance kiosk
+- New `#/kiosk` portal, Face attendance page (enrol with consent, remove, kiosk setup, retention, kiosk log with photos), server-side matching, Manager-approved manual punch. See docs/FACE_ATTENDANCE.md.
+- Fixed: first-ever Time in could not be recorded (found by test); kiosk off now frees the account; sidebar now scrolls on short screens.
+- Camera is now allowed for this site only (Permissions-Policy camera=(self)).
