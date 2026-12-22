@@ -102,18 +102,31 @@ input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px 
 .skel+.skel{margin-top:12px}
 @media(max-width:900px){.toast{bottom:92px}}
 @media(max-width:860px){header.top .wrap{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:4px;gap:8px 12px}nav.main{display:flex;order:3;width:100%;margin:0;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}nav.main a{white-space:nowrap;padding:6px 14px}}
-.kiosk{min-height:100vh;background:radial-gradient(1200px 600px at 70% 0,#1f4d37,#0c2418);color:#fff;display:flex;flex-direction:column}
+.kiosk{min-height:100vh;background:#0c2418;color:#fff;display:flex;flex-direction:column}
 .kcard{margin:auto;background:var(--card);color:var(--ink);padding:28px;border-radius:20px;width:min(420px,92vw)}.kcard h1{font-size:34px;margin:10px 0}
 .kbrand{display:flex;align-items:center;gap:10px}.kbrand svg{width:34px;height:34px}.kbrand b{letter-spacing:.14em;font:700 20px 'Cormorant Garamond',serif}.kcard .kbrand b{color:var(--g)}
-.kscr{flex:1;display:flex;flex-direction:column;padding:20px 28px;min-height:100vh}.ktop{display:flex;justify-content:space-between;align-items:center;gap:12px}.kclk{font:600 24px Inter;text-align:right}
-.kmain{flex:1;display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center}
-.kcam{aspect-ratio:4/3;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 0 0 4px rgba(200,162,77,.5)}.kcam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
-.kmsg{font:600 clamp(34px,5vw,58px)/1.1 'Cormorant Garamond',serif}.ksub{color:#cfe3d9;font-size:18px;margin-top:8px;min-height:26px}
-.kbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}.kb{min-height:64px;font-size:20px;padding:0 28px}
-.kform{width:100%;background:rgba(255,255,255,.08);padding:16px;border-radius:16px}.kform label{color:#cfe3d9}
-.kfoot{display:flex;justify-content:space-between;gap:12px;color:#9fbcae;font-size:13px;padding-top:12px}.klink{background:none;border:0;color:#9fbcae;text-decoration:underline;cursor:pointer;font:inherit}
-.kiosk .btn.alt{color:#fff;border-color:rgba(255,255,255,.7)}.kiosk .btn.alt:hover{background:rgba(255,255,255,.12)}.kiosk .btn[disabled]{opacity:.5}.kerr{color:var(--bad)}.thumb{width:56px;height:42px;object-fit:cover;border-radius:8px;display:block}
-@media(max-width:860px){.kmain{grid-template-columns:1fr;gap:16px}.kscr{padding:14px}}
+.kscr{position:relative;flex:1;min-height:100vh;min-height:100dvh;overflow:hidden;background:#000}
+.kvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.kshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,22,16,.7),rgba(8,22,16,.15) 35%,rgba(8,22,16,.15) 55%,rgba(8,22,16,.88))}
+.kui{position:relative;z-index:2;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:18px 24px}
+.ktop{display:flex;justify-content:space-between;align-items:center;gap:12px}.kclk{font:600 22px Inter;text-align:right;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.kcenter{flex:1;display:grid;place-items:center;min-height:0}
+.kframe{position:relative;width:min(58vw,300px,42vh);aspect-ratio:4/5;border-radius:50%/46%;border:4px solid rgba(255,255,255,.85);box-shadow:0 0 0 200vmax rgba(8,22,16,.55);transition:border-color .25s,box-shadow .25s}
+.kframe::after{content:"";position:absolute;left:8%;right:8%;top:8%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;box-shadow:0 0 12px var(--gold)}
+.kframe.scan{border-color:var(--gold)}.kframe.scan::after{opacity:1;animation:kscan 1.4s ease-in-out infinite alternate}
+@keyframes kscan{to{top:88%}}
+.kframe.ok{border-color:#3ddc84;box-shadow:0 0 0 200vmax rgba(8,40,24,.6),0 0 40px rgba(61,220,132,.55)}
+.kframe.bad{border-color:#ff5c5c;box-shadow:0 0 0 200vmax rgba(48,12,12,.6),0 0 40px rgba(255,92,92,.5);animation:kshake .4s}
+@keyframes kshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.kbadge{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;color:#3ddc84;opacity:0;transform:scale(.6);transition:.25s;text-shadow:0 2px 18px rgba(0,0,0,.5)}.kframe.ok .kbadge{opacity:1;transform:scale(1)}
+.kbottom{text-align:center;max-height:52vh;overflow:auto;padding-bottom:6px}
+.kmsg{font:600 clamp(30px,5vw,52px)/1.1 'Cormorant Garamond',serif;text-shadow:0 2px 12px rgba(0,0,0,.6)}.ksub{color:#e2efe8;font-size:17px;margin-top:6px;min-height:24px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.kbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;justify-content:center}.kb{min-height:60px;font-size:19px;padding:0 28px}
+.kform{width:min(420px,100%);margin:0 auto;background:rgba(8,22,16,.82);padding:16px;border-radius:16px;text-align:left}.kform label{color:#cfe3d9}
+.kfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#cfe3d9;font-size:13px;padding-top:10px}.klink{background:none;border:0;color:#cfe3d9;text-decoration:underline;cursor:pointer;font:inherit;margin-left:14px}
+.kiosk .btn.alt{color:#fff;border-color:rgba(255,255,255,.7)}.kiosk .btn.alt:hover{background:rgba(255,255,255,.12)}.kiosk .btn[disabled]{opacity:.5}
+.kcam{aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:#000}.kcam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}.kerr{color:var(--bad)}.thumb{width:56px;height:42px;object-fit:cover;border-radius:8px;display:block}
+@media(max-width:860px){.kui{padding:12px 14px}.kframe{width:min(66vw,42vh)}}
 .legal{max-width:1000px}.legal-grid{display:grid;grid-template-columns:230px 1fr;gap:32px;align-items:start;margin-top:18px}.toc{position:sticky;top:90px;padding:14px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}.toc a{text-decoration:none;color:var(--mute)}.toc a:hover{color:var(--g)}.legal-body h3{font-size:27px;margin:28px 0 8px;scroll-margin-top:90px}.legal-body h3:first-child{margin-top:0}.legal-body p,.legal-body li{max-width:70ch}.legal-body ul,.legal-body ol{padding-left:22px}.lead{font-size:17px;max-width:70ch}@media(max-width:860px){.legal-grid{grid-template-columns:1fr}.toc{position:static}}@media print{header.top,footer,.cbar,.toc,.toast{display:none!important}.legal-grid{display:block}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
@@ -556,29 +569,36 @@ const go=async()=>{$('#ke').textContent='';try{const u=$('#ku').value.trim(),{er
 $('#kg').onclick=go;k.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()})};
 if(!S.user)return signin();
 try{if(!Array.isArray(await call(sb.rpc('kiosk_roster'))))throw new Error('no')}catch(e){k.innerHTML='<div class="kcard"><h1>Not a kiosk account</h1><p>This account is not set up as an attendance kiosk. Ask the Owner to set one up under Face attendance.</p><button class="btn" id="kx">Sign out</button> <a class="btn alt" href="#/">Back to website</a></div>';$('#kx').onclick=signOut;return}
-k.innerHTML='<div class="kscr"><div class="ktop"><div class="kbrand">'+MARK+'<b>MYFU CAFÉ</b></div><div class="kclk" id="kc"></div></div><div class="kmain"><div class="kcam"><video id="kv" playsinline muted autoplay></video></div><div class="kpanel"><div class="kmsg" id="km">Starting…</div><div class="ksub" id="ks"></div><div class="kbtns" id="kb"></div></div></div><div class="kfoot"><span>A photo is saved each time you clock in or out.</span><button class="klink" id="kx">Sign out</button></div></div>';
-$('#kx').onclick=signOut;
+k.innerHTML='<div class="kscr"><video id="kv" class="kvid" playsinline muted autoplay></video><div class="kshade"></div><div class="kui"><div class="ktop"><div class="kbrand">'+MARK+'<b>MYFU CAFÉ</b></div><div class="kclk" id="kc"></div></div><div class="kcenter"><div class="kframe" id="kf"><div class="kbadge">✓</div></div></div><div class="kbottom"><div class="kmsg" id="km">Starting…</div><div class="ksub" id="ks"></div><div class="kbtns" id="kb"></div></div><div class="kfoot"><span>A photo is saved each time you clock in or out.</span><span><button class="klink" id="kfs">Full screen</button><button class="klink" id="kx">Sign out</button></span></div></div></div>';
+$('#kx').onclick=signOut;$('#kfs').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())}catch(e){}};
+let wl=null;const keepAwake=async()=>{try{if(navigator.wakeLock&&!document.hidden)wl=await navigator.wakeLock.request('screen')}catch(e){}};keepAwake();document.addEventListener('visibilitychange',keepAwake);
 const clk=()=>{const d=new Date(),e=$('#kc');if(e)e.textContent=d.toLocaleTimeString('en-PH',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit',second:'2-digit'})+' · '+d.toLocaleDateString('en-PH',{timeZone:'Asia/Manila',weekday:'short',month:'short',day:'numeric'})};clk();kclock=setInterval(clk,1000);
-const v=$('#kv'),msg=(t,s)=>{$('#km').textContent=t;$('#ks').textContent=s||''},btns=h=>{$('#kb').innerHTML=h};
+let AC=null;const beep=(f,d,t)=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type=t||'sine';g.gain.setValueAtTime(.15,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}};
+const sOk=()=>{beep(880,.12);setTimeout(()=>beep(1320,.18),130);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}},sBad=()=>{beep(220,.35,'square');try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}};
+const v=$('#kv'),fr=$('#kf'),msg=(t,s)=>{$('#km').textContent=t;$('#ks').textContent=s||''},btns=h=>{$('#kb').innerHTML=h},frame=c=>{fr.className='kframe'+(c?' '+c:'');if(c==='bad'){void fr.offsetWidth}};
 try{msg('Loading face check…');await loadFace();msg('Starting camera…');await startCam(v)}catch(e){msg('Kiosk cannot start',e.message);btns('<button class="btn gold kb" id="kr">Try again</button>');$('#kr').onclick=startKiosk;return}
-let st='idle',seen=0,gone=0,last=null,fails=0,idleT=0;const tok=S.kloop={};
-const look=()=>msg('Look at the camera','Stand about an arm’s length away');
-const reset=t=>{clearTimeout(idleT);st='away';gone=0;last=null;fails=0;btns('');msg(t||'Ready','Step away, then come back when you are next')};
-const again=()=>{st='idle';seen=0;btns('');look()};
-const punch=async ev=>{btns('');msg('Saving…');st='done';try{const r=await call(sb.rpc('kiosk_punch',{p_desc:last.desc,p_event:ev,p_photo:last.photo}));msg(AEV[ev]+' recorded','Thank you, '+r.name+' · '+mtime(r.at));setTimeout(()=>reset('Ready'),4500)}catch(e){msg('Not saved',e.message);btns('<button class="btn alt kb" id="kok">OK</button>');$('#kok').onclick=()=>reset('Ready')}};
-const manual=async()=>{clearTimeout(idleT);st='manual';let ro=[];try{ro=await call(sb.rpc('kiosk_roster'))}catch(e){}
+let st='idle',seen=0,gone=0,last=null,fails=0,idleT=0,autoT=0;const tok=S.kloop={};
+const live=()=>S.kloop===tok&&$('#kv');
+const look=()=>{frame('');msg('Look at the camera','Fit your face inside the oval')};
+const clearT=()=>{clearTimeout(idleT);clearInterval(autoT)};
+const reset=t=>{clearT();st='away';gone=0;last=null;fails=0;btns('');frame('');msg(t||'Ready','Step away, then come back when you are next')};
+const again=()=>{clearT();st='idle';seen=0;btns('');look()};
+const punch=async ev=>{clearT();btns('');st='done';msg('Saving…');try{const r=await call(sb.rpc('kiosk_punch',{p_desc:last.desc,p_event:ev,p_photo:last.photo}));if(!live())return;frame('ok');sOk();msg(AEV[ev]+' recorded','Thank you, '+r.name+' · '+mtime(r.at));setTimeout(()=>{if(live())reset('Ready')},4500)}catch(e){if(!live())return;frame('bad');sBad();msg('Not saved',e.message);btns('<button class="btn alt kb" id="kok">OK</button>');$('#kok').onclick=()=>reset('Ready')}};
+const manual=async()=>{clearT();st='manual';frame('');let ro=[];try{ro=await call(sb.rpc('kiosk_roster'))}catch(e){}
 msg('Manual punch request','A Manager will check your photo and approve it.');
 btns('<div class="kform"><label for="mu">Your name</label><select id="mu">'+ro.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('')+'</select><label for="mv">What do you need to record?</label><select id="mv">'+evOpts()+'</select><label for="mr">Reason</label><input id="mr" maxlength="200" placeholder="Example: the camera could not see my face"><div class="err" id="mer"></div><div class="row" style="margin-top:12px"><button class="btn alt" id="mx">Cancel</button><button class="btn gold" id="ms">Send to Manager</button></div></div>');
 $('#mx').onclick=()=>reset('Ready');$('#ms').onclick=async()=>{const b=$('#ms');b.disabled=true;$('#mer').textContent='';try{if(!last){const g=await grab(v);if(!g||g.small)throw new Error('Look at the camera first, then send again.');last=g}
-const ref=await call(sb.rpc('kiosk_request_manual',{p_user:$('#mu').value,p_event:$('#mv').value,p_reason:$('#mr').value,p_photo:last.photo}));msg('Request sent','Reference '+ref+'. Please tell a Manager.');btns('');setTimeout(()=>reset('Ready'),6000)}catch(e){$('#mer').textContent=e.message;b.disabled=false}}};
-const ident=async g=>{try{const j=await call(sb.rpc('kiosk_identify',{p_desc:g.desc,p_photo:g.photo}));last=g;
-if(j.matched){fails=0;st='matched';msg('Hello, '+j.name,'What would you like to record?');btns(j.next.map(e=>'<button class="btn gold kb" data-e="'+e+'">'+AEV[e]+'</button>').join('')+'<button class="btn alt kb" id="kno">Not me</button>');k.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>punch(b.dataset.e));$('#kno').onclick=()=>reset('Cancelled');clearTimeout(idleT);idleT=setTimeout(()=>{if(st==='matched')reset('Timed out')},20000)}
-else{fails++;st='nomatch';msg('Face not recognised',fails>=2?'Please send a manual punch request. A Manager will approve it.':'Look straight at the camera and try again.');btns('<button class="btn gold kb" id="kt">Try again</button><button class="btn alt kb" id="kmn">Manual punch request</button>');$('#kt').onclick=again;$('#kmn').onclick=manual}}
-catch(e){st='nomatch';msg('Something went wrong',e.message);btns('<button class="btn gold kb" id="kt">Try again</button>');$('#kt').onclick=again}};
-const tick=async()=>{if(S.kloop!==tok||!$('#kv'))return;
-try{if(st==='idle'){const g=await grab(v);if(!g){seen=0;look()}else if(g.small){seen=0;msg('Move a little closer')}else{seen++;msg('Hold still…');if(seen>=2){st='busy';msg('Checking…');await ident(g)}}}
+const ref=await call(sb.rpc('kiosk_request_manual',{p_user:$('#mu').value,p_event:$('#mv').value,p_reason:$('#mr').value,p_photo:last.photo}));frame('ok');sOk();msg('Request sent','Reference '+ref+'. Please tell a Manager.');btns('');setTimeout(()=>{if(live())reset('Ready')},6000)}catch(e){$('#mer').textContent=e.message;b.disabled=false}}};
+const ident=async g=>{try{const j=await call(sb.rpc('kiosk_identify',{p_desc:g.desc,p_photo:g.photo}));if(!live())return;last=g;
+if(j.matched){fails=0;st='matched';frame('ok');sOk();clearT();
+if(j.next.length===1){const ev=j.next[0];let n=3;const say=()=>msg('Hello, '+j.name,AEV[ev]+' will be recorded in '+n+'…');say();btns('<button class="btn gold kb" id="kgo">Record '+AEV[ev].toLowerCase()+' now</button><button class="btn alt kb" id="kno">Not me</button>');$('#kgo').onclick=()=>punch(ev);$('#kno').onclick=()=>reset('Cancelled');autoT=setInterval(()=>{if(!live()||st!=='matched'){clearInterval(autoT);return}n--;if(n<=0){clearInterval(autoT);punch(ev)}else say()},1000)}
+else{msg('Hello, '+j.name,'What would you like to record?');btns(j.next.map(e=>'<button class="btn gold kb" data-e="'+e+'">'+AEV[e]+'</button>').join('')+'<button class="btn alt kb" id="kno">Not me</button>');k.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>punch(b.dataset.e));$('#kno').onclick=()=>reset('Cancelled');idleT=setTimeout(()=>{if(st==='matched')reset('Timed out')},20000)}}
+else{fails++;st='nomatch';frame('bad');sBad();msg('Face not recognised',fails>=2?'Please send a manual punch request. A Manager will approve it.':'Look straight at the camera and try again.');btns('<button class="btn gold kb" id="kt">Try again</button><button class="btn alt kb" id="kmn">Manual punch request</button>');$('#kt').onclick=again;$('#kmn').onclick=manual}}
+catch(e){if(!live())return;st='nomatch';frame('bad');sBad();msg('Something went wrong',e.message);btns('<button class="btn gold kb" id="kt">Try again</button>');$('#kt').onclick=again}};
+const tick=async()=>{if(!live())return;
+try{if(st==='idle'){const g=await grab(v);if(!live())return;if(!g){seen=0;look()}else if(g.small){seen=0;frame('');msg('Move a little closer','Fit your face inside the oval')}else{seen++;frame('scan');msg('Scanning…','Hold still');if(seen>=2){st='busy';await ident(g)}}}
 else if(st==='away'){const d=await FA.detectSingleFace(v,FOPT());if(d)gone=0;else if(++gone>=3){again()}}}catch(e){}
-setTimeout(tick,500)};
+setTimeout(tick,300)};
 look();tick()}
 async function enrollFlow(u,done){const m=document.createElement('div');m.className='modal';
 m.innerHTML='<div style="width:min(540px,100%);max-height:94vh;overflow:auto"><h3 style="font-size:26px">Enroll face — '+esc(u.name)+'</h3><div class="card" style="padding:12px;max-height:150px;overflow:auto;font-size:13px;margin-top:10px">'+faceHtml()+'</div><label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input type="checkbox" id="fc" style="width:auto;min-height:0;margin-top:4px"><span>The employee has read this notice, understands it, and freely agrees to face attendance.</span></label><div id="fa" hidden><div class="kcam" style="margin-top:12px;border-radius:16px;box-shadow:none"><video id="fv" playsinline muted autoplay style="width:100%"></video></div><p id="fn" class="sub">Starting camera…</p></div><div class="err" id="fe"></div><div class="row" style="margin-top:12px"><button class="btn alt" id="fx">Cancel</button><button class="btn" id="fg" disabled>Capture sample</button><button class="btn gold" id="fs" hidden>Save</button></div></div>';

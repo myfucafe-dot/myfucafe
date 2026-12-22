@@ -32,3 +32,6 @@
 - Public login now asks for Email only. Staff sign-in moved to `/#/stafflogin` (not linked publicly). Staff, sign-in and kiosk pages are marked noindex.
 - Employee face-attendance notice is now 9 sections (internal, shown only when enrolling) and is version MYFU-FACE-v2.
 - Kiosk detection hardened. Docs index marked INTERNAL.
+
+## 2026-12-22 — Kiosk redesign
+- Face-ID style kiosk: full-screen camera, oval guide, scan animation, success/fail colours, sound, automatic recording with 3-second cancel, full-screen and keep-awake.

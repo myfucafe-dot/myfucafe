@@ -28,3 +28,7 @@ Owner decisions (2026-12-22): shared kiosk tablet, template + photo saved with e
 
 ## Files
 Migrations 000013 (tables and functions), 000014 (kiosk off), 000015 (first Time in fix). Self-hosted engine: `apps/site/public/vendor/face-api-1.7.15.js` (MIT, @vladmandic/face-api) and `apps/site/public/models/` (about 7 MB).
+
+## Kiosk screen (Face-ID style, 2026-12-22)
+Full-screen live camera with an oval guide. Gold scanning line while it looks, green ring and check when it recognises you, red ring and shake when it does not, with a short sound (and vibration on phones). When only one action is possible (for example Time in, or Break in) it says "Time in will be recorded in 3…" and records by itself unless you tap "Not me". When two actions are possible (Break out or Time out) it shows two big buttons. After recording, the next person is served once the face has left the camera. Full-screen button, and the screen is kept awake while the kiosk is open.
+Still not included: a liveness check (blink or head-turn), see Known limits.

@@ -48,7 +48,8 @@ async function mk(b,who){
  await p.waitForFunction(()=>/Hello,|not recognised|cannot start/i.test(document.querySelector('#km')?.textContent||''),{timeout:90000});
  lap('kiosk says: '+await p.locator('#km').innerText()+' | '+await p.locator('#ks').innerText()+' | dist='+(store.lastDist&&store.lastDist.toFixed(3)));
  await p.screenshot({path:SCR+'face_kiosk_match.png'});
- if(await p.locator('[data-e="time_in"]').count()){await p.click('[data-e="time_in"]');await p.waitForFunction(()=>/recorded|Not saved/.test(document.querySelector('#km')?.textContent||''),{timeout:15000});lap('after punch: '+await p.locator('#km').innerText()+' | '+await p.locator('#ks').innerText()+' | photo bytes='+(store.punch?store.punch.p_photo.length:0)+' prefix='+(store.punch?store.punch.p_photo.slice(0,23):''));await p.screenshot({path:SCR+'face_kiosk_done.png'})}
+ await p.screenshot({path:SCR+'face_kiosk_countdown.png'});lap('countdown text: '+await p.locator('#ks').innerText()+' | frame='+await p.getAttribute('#kf','class'));
+ if(true){await p.waitForFunction(()=>/recorded|Not saved/.test(document.querySelector('#km')?.textContent||''),{timeout:15000});lap('AUTO punch (no tap): frame='+await p.getAttribute('#kf','class')+' | ');lap('after punch: '+await p.locator('#km').innerText()+' | '+await p.locator('#ks').innerText()+' | photo bytes='+(store.punch?store.punch.p_photo.length:0)+' prefix='+(store.punch?store.punch.p_photo.slice(0,23):''));await p.screenshot({path:SCR+'face_kiosk_done.png'})}
  lap('errors '+JSON.stringify(errs)+' csp '+JSON.stringify(csp));await ctx.close();
  // ---- kiosk does not recognise -> manual request
  store.tpl={};({ctx,p,errs,csp}=await mk(b,'kiosk'));
