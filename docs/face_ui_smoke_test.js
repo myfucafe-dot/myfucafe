@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
-const ROOT='/home/claude/myfucafe/apps/site/public',SCR='/home/claude/work/shots/',VID='/tmp/claude-0/-home-claude/4d15ab7c-3f5f-5f90-9a60-706fd60f47f7/scratchpad/face.y4m';
+const ROOT='/home/claude/myfucafe/apps/site/public',SCR='/home/claude/work/shots/',VID=process.env.VID||'/tmp/claude-0/-home-claude/4d15ab7c-3f5f-5f90-9a60-706fd60f47f7/scratchpad/face.y4m';
 const hdr={};fs.readFileSync(ROOT+'/_headers','utf8').split('\n').slice(1).forEach(l=>{const m=l.match(/^\s+([\w-]+):\s*(.*)$/);if(m)hdr[m[1]]=m[2]});
 const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.bin':'application/octet-stream','.jpg':'image/jpeg','.svg':'image/svg+xml'};
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p==='/')p='/index.html';const f=path.join(ROOT,p);if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{...hdr,'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(8130);
@@ -17,10 +17,11 @@ async function mk(b,who){
   if(path.startsWith('/auth/v1/user'))return J(user);
   if(path.startsWith('/rest/v1/profiles'))return acc.includes('vnd.pgrst.object')?J(prof):J([prof]);
   if(path.startsWith('/rest/v1/settings'))return J({face_retention_days:60});
+  if(path.startsWith('/rest/v1/site_content'))return J(process.env.LIVEOFF?[{key:'face_liveness',value:'off'}]:[]);
   if(path.startsWith('/rest/v1/rpc/')){const fn=path.split('/').pop();store.calls.push([who,fn]);
    if(fn==='face_roster')return J([{id:'ua',name:'Alice Test',username:'alice',role:'cashier',samples:(store.tpl.ua||[]).length,consented_at:new Date().toISOString(),withdrawn_at:null,kiosk:false},{id:'uk',name:'Counter Kiosk',username:'kiosk1',role:'kitchen',samples:0,kiosk:true}]);
    if(fn==='enroll_face'){store.enroll=body;store.tpl[body.p_user]=body.p_descriptors;return J(body.p_descriptors.length)}
-   if(fn==='kiosk_roster')return J([{id:'ua',name:'Alice Test'}]);
+   if(fn==='kiosk_ready')return J(who==='kiosk');
    if(fn==='kiosk_identify'){store.ident=body;const m=best(body.p_desc);store.lastDist=m&&m.d;if(m&&m.d<=.45)return J({matched:true,user_id:m.u,name:'Alice Test',next:['time_in'],distance:m.d});return J({matched:false})}
    if(fn==='kiosk_punch'){store.punch=body;const m=best(body.p_desc);if(!m||m.d>.45)return J({code:'P0001',message:'Face not recognised'},400);return J({name:'Alice Test',event:body.p_event,at:new Date().toISOString()})}
    if(fn==='kiosk_request_manual'){store.manual=body;return J('MYFU-ATT-TEST-0001')}
@@ -42,19 +43,22 @@ async function mk(b,who){
  if(await p.locator('#fs:visible').count()){await p.click('#fs');await p.waitForTimeout(800)}
  lap('enroll_face sent: '+(store.enroll?store.enroll.p_descriptors.length+' samples, lengths '+store.enroll.p_descriptors.map(d=>d.length).join(',')+', notice '+store.enroll.p_notice:'NO'));
  await p.screenshot({path:SCR+'face_roster.png'});lap('errors '+JSON.stringify(errs)+' csp '+JSON.stringify(csp));await ctx.close();
+ const bk=process.env.VID2?await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+process.env.VID2]}):b;
  // ---- kiosk recognises
- ({ctx,p,errs,csp}=await mk(b,'kiosk'));
+ ({ctx,p,errs,csp}=await mk(bk,'kiosk'));
  await p.goto('http://127.0.0.1:8130/#/kiosk');await p.fill('#ku','kiosk1');await p.fill('#kp','password123');await p.click('#kg');
- await p.waitForFunction(()=>/Hello,|not recognised|cannot start/i.test(document.querySelector('#km')?.textContent||''),{timeout:90000});
+ const iv=process.env.DEBUG?setInterval(async()=>{try{console.log('   ..',await p.locator('#km').innerText(),'|',await p.locator('#ks').innerText(),'|',await p.getAttribute('#kf','class'))}catch(e){}},2500):0;
+ await p.waitForFunction(()=>/Hello,|not recognised|Could not confirm|cannot start/i.test(document.querySelector('#km')?.textContent||''),{timeout:60000});clearInterval(iv);
  lap('kiosk says: '+await p.locator('#km').innerText()+' | '+await p.locator('#ks').innerText()+' | dist='+(store.lastDist&&store.lastDist.toFixed(3)));
  await p.screenshot({path:SCR+'face_kiosk_match.png'});
  await p.screenshot({path:SCR+'face_kiosk_countdown.png'});lap('countdown text: '+await p.locator('#ks').innerText()+' | frame='+await p.getAttribute('#kf','class'));
- if(true){await p.waitForFunction(()=>/recorded|Not saved/.test(document.querySelector('#km')?.textContent||''),{timeout:15000});lap('AUTO punch (no tap): frame='+await p.getAttribute('#kf','class')+' | ');lap('after punch: '+await p.locator('#km').innerText()+' | '+await p.locator('#ks').innerText()+' | photo bytes='+(store.punch?store.punch.p_photo.length:0)+' prefix='+(store.punch?store.punch.p_photo.slice(0,23):''));await p.screenshot({path:SCR+'face_kiosk_done.png'})}
+ if((await p.locator('#km').innerText()).startsWith('Hello')){await p.waitForFunction(()=>/recorded|Not saved/.test(document.querySelector('#km')?.textContent||''),{timeout:15000});lap('AUTO punch (no tap): frame='+await p.getAttribute('#kf','class')+' | ');lap('after punch: '+await p.locator('#km').innerText()+' | '+await p.locator('#ks').innerText()+' | photo bytes='+(store.punch?store.punch.p_photo.length:0)+' prefix='+(store.punch?store.punch.p_photo.slice(0,23):''));await p.screenshot({path:SCR+'face_kiosk_done.png'})}
  lap('errors '+JSON.stringify(errs)+' csp '+JSON.stringify(csp));await ctx.close();
+ if(process.env.SKIP3){await b.close();srv.close();return}
  // ---- kiosk does not recognise -> manual request
- store.tpl={};({ctx,p,errs,csp}=await mk(b,'kiosk'));
+ store.tpl={};({ctx,p,errs,csp}=await mk(bk,'kiosk'));
  await p.goto('http://127.0.0.1:8130/#/kiosk');await p.fill('#ku','kiosk1');await p.fill('#kp','password123');await p.click('#kg');
- await p.waitForFunction(()=>/Hello,|not recognised|cannot start/i.test(document.querySelector('#km')?.textContent||''),{timeout:90000});
+ await p.waitForFunction(()=>/Hello,|not recognised|Could not confirm|cannot start/i.test(document.querySelector('#km')?.textContent||''),{timeout:90000});
  lap('unenrolled kiosk says: '+await p.locator('#km').innerText());
- if(await p.locator('#kmn').count()){await p.click('#kmn');await p.waitForSelector('#mu');await p.fill('#mr','camera could not see me');await p.click('#ms');await p.waitForFunction(()=>/Request sent/.test(document.querySelector('#km')?.textContent||''),{timeout:15000});lap('manual: '+await p.locator('#ks').innerText()+' | sent '+JSON.stringify({u:store.manual.p_user,e:store.manual.p_event,r:store.manual.p_reason,photo:store.manual.p_photo.slice(0,23)}));await p.screenshot({path:SCR+'face_kiosk_manual.png'})}
+ lap('manual request button on kiosk: '+await p.locator('#kmn').count()+' | name list: '+await p.locator('#mu').count()+' | buttons: '+(await p.locator('#kb button').allInnerTexts()).join(' / '));await p.screenshot({path:SCR+'face_kiosk_nomatch.png'})
  lap('errors '+JSON.stringify(errs)+' csp '+JSON.stringify(csp));await ctx.close();await b.close();srv.close()})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});

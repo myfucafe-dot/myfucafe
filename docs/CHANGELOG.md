@@ -35,3 +35,11 @@
 
 ## 2026-12-22 — Kiosk redesign
 - Face-ID style kiosk: full-screen camera, oval guide, scan animation, success/fail colours, sound, automatic recording with 3-second cancel, full-screen and keep-awake.
+
+## 2026-12-22 - Kiosk: recognition only, liveness check
+
+- Kiosk is now recognition only: no name list and no manual request form. If a face is not recognised the screen shows "Try again" and, after two failures, asks the person to see a Manager. Corrections are made only by a Manager in Attendance.
+- Migration 16: `kiosk_ready()` added; `kiosk_roster()` and `kiosk_request_manual()` no longer executable by signed-in users.
+- Basic liveness check (head turn, landmark yaw range >= 0.10 within 9 s) and double confirmation (two separate frontal frames must return the same person). Owner can switch the head-turn check off in Face attendance (`site_content.face_liveness`).
+- Enrolment accepts only frontal samples (5 recommended).
+- Measured with sample photos (20 faces, tiny detector): different people min distance 0.503 (0 pairs under 0.50); same face with synthetic light/blur/rotation changes max 0.343. Small, mostly frontal, artificial variations: NOT a calibration on MYFU staff. Thresholds 0.45 / margin 0.06 and the head-turn threshold must be tested with the real team on the real tablet. A video replay may still fool the head-turn check; still photos are rejected.
