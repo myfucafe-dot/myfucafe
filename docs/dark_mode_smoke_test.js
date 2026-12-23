@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1100,height:800},colorScheme:'light'})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route('**/api/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
+await p.goto('http://127.0.0.1:8123/index.html#/menu');await p.waitForTimeout(1000);
+const th=()=>p.evaluate(()=>document.documentElement.dataset.theme||'light');
+console.log('start',await th());
+await p.click('[data-dark]');await p.waitForTimeout(400);console.log('after toggle',await th(),'| bg',await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'| ink',await p.evaluate(()=>getComputedStyle(document.body).color));
+await p.screenshot({path:'/home/claude/work/shots/dark_menu.png'});
+await p.reload();await p.waitForTimeout(800);console.log('after reload',await th());
+await p.goto('http://127.0.0.1:8123/index.html#/');await p.waitForTimeout(600);await p.screenshot({path:'/home/claude/work/shots/dark_home.png'});
+await p.click('[data-dark]');await p.waitForTimeout(300);console.log('toggled back',await th(),'errors:',errs.length?errs:'none');
+const q=await (await b.newContext({colorScheme:'dark'})).newPage();await q.route('**/api/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));await q.goto('http://127.0.0.1:8123/index.html#/');await q.waitForTimeout(500);console.log('system dark default:',await q.evaluate(()=>document.documentElement.dataset.theme||'light'));
+await b.close()})();
