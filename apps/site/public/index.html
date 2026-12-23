@@ -35,6 +35,17 @@
 [data-theme=dark] .qt{background:#26352b;color:var(--ink)}[data-theme=dark] .qt.first{background:#2f7a55}
 .app .side{background:var(--side-app,#2b1810)}.app .nb.on{background:#f1d3b0;color:#2b1810}.app .nb{color:#e6d5c3}
 @media(max-width:900px){.dh{grid-template-columns:1fr}.dgrid,.dgrid2{grid-template-columns:1fr}.dhero{padding:22px}}
+
+.topbar{display:flex;align-items:center;gap:14px;justify-content:space-between;margin:-4px 0 14px;color:var(--mute);font-size:13px}.topbar .tp{font-weight:600;color:var(--ink)}.topbar .tc{margin-left:auto}.topbar .tn{display:flex;align-items:center;gap:10px}
+.cdot{width:9px;height:9px;border-radius:50%;background:#999;display:inline-block}.cdot.on{background:var(--ok)}.cdot.off{background:var(--bad)}
+.bellb{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink)}.bellb svg{width:20px;height:20px}.bellb b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 4px}.bellb b[hidden]{display:none}
+.sfoot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:30px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
+@media(max-width:900px){.topbar .tc small{display:none}.sfoot{margin-bottom:10px}}
+
+#splash{position:fixed;inset:0;z-index:999;background:#123524;display:grid;place-items:center;transition:opacity .35s ease}#splash.out{opacity:0;pointer-events:none}
+#splash .sp{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;animation:spin .7s ease both}#splash svg{width:84px;height:84px}#splash b{font:700 34px 'Cormorant Garamond',serif;letter-spacing:.2em;margin-left:.2em}#splash small{color:#c8a24d;letter-spacing:.5em;font-size:12px;margin-left:.5em}
+@keyframes spin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#splash .sp{animation:none}#splash{transition:none}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font:14.5px/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;color:var(--g);margin:0;line-height:1.1;font-weight:600}
@@ -165,6 +176,8 @@ input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px 
 </style>
 </head>
 <body>
+<div id="splash" role="status" aria-label="Loading MYFU Café"><div class="sp"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#123524"/><g transform="rotate(-35 20 20)"><ellipse cx="20" cy="20" rx="8" ry="11.5" fill="#c8a24d"/><path d="M20 9c-3 4 3 7 0 11s3 7 0 11" stroke="#123524" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></svg><b>MYFU</b><small>CAFÉ</small></div></div>
+<script>try{if(sessionStorage.getItem('myfu_splash'))document.getElementById('splash').remove()}catch(e){}</script>
 <div id="app"></div>
 <div id="toast" class="toast" hidden></div>
 <script src="/vendor/supabase-2.120.1.js"></script>
@@ -250,13 +263,20 @@ const home=()=>(VIEWS.find(v=>v[3].includes(role()))||VIEWS[0])[0];
 const GROUP={pos:'Sell',menu:'Sell',kitchen:'Sell',orders:'Sell',command:'Overview',approvals:'Overview',alerts:'Overview',attendance:'Team',faces:'Team',shifts:'Team',inventory:'Stock',ingredients:'Stock',recipes:'Stock',purchasing:'Stock',finance:'Money',reports:'Money',rcenter:'Money',website:'Admin',staff:'Admin',store:'Admin',audit:'Admin',settings:'Admin'};
 const GORDER=['Sell','Team','Overview','Stock','Money','Admin'];
 function navGroups(){const vs=VIEWS.filter(v=>GROUP[v[0]]&&v[3].includes(role()));return GORDER.map(g=>[g,vs.filter(v=>GROUP[v[0]]===g)]).filter(g=>g[1].length)}
+const APPV='2026.12.23';
+const portalName=()=>({owner:'Owner portal',admin:'Admin portal',manager:'Management portal',cashier:'POS portal',kitchen:'Kitchen portal'})[role()]||'Staff portal';
+const clockText=()=>new Date().toLocaleString('en-PH',{timeZone:'Asia/Manila',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
+let bellN=0;
+async function refreshBell(){const b=$('#bellc');if(!b||!S.profile)return;try{const[l,rd]=await Promise.all([call(sb.from('notifications').select('id').order('created_at',{ascending:false}).limit(50)),call(sb.from('notification_reads').select('notification_id'))]);const seen=new Set(rd.map(r=>r.notification_id));bellN=l.filter(n=>!seen.has(n.id)).length;b.textContent=bellN>9?'9+':bellN;b.hidden=!bellN}catch(e){}}
+function tick(){const bb=$('#bellc');if(bb&&!bb.dataset.i){bb.dataset.i=1;refreshBell()}const c=$('#clk');if(c)c.textContent=clockText();const on=navigator.onLine;const d=$('#conn');if(d){d.className='cdot '+(on?'on':'off');d.title=on?'Connected':'No internet connection'}const t=$('#cn2');if(t)t.textContent=on?'Connected':'Offline'}
+setInterval(tick,1000);setInterval(()=>{if(document.visibilityState==='visible')refreshBell()},60000);addEventListener('hashchange',()=>setTimeout(refreshBell,600));addEventListener('online',tick);addEventListener('offline',tick);
 function staffShell(view,inner){
 const gs=navGroups(),multi=gs.length>1,all=[].concat(...gs.map(g=>g[1]));
 const lnk=v=>'<a class="nb '+(view===v[0]?'on':'')+'" href="#/staff/'+v[0]+'">'+ico(v[2])+'<span>'+v[1]+'</span></a>';
 const nav=gs.map(g=>(multi?'<div class="nav-h">'+g[0]+'</div>':'')+g[1].map(lnk).join('')).join('');
 const want=[home(),'orders','menu','staff','attendance','pos','kitchen'],pri=all.length<=5?all:want.map(k=>all.find(v=>v[0]===k)).filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,4),more=all.length>5;
 const bar='<nav class="bar">'+pri.map(v=>'<a class="'+(view===v[0]?'on':'')+'" href="#/staff/'+v[0]+'">'+ico(v[2])+'<span>'+v[1].split(' ')[0]+'</span></a>').join('')+(more?'<button id="more">'+ico('menu')+'<span>More</span></button>':'')+'<button id="out2">'+ico('store')+'<span>Log out</span></button></nav>';
-return '<div class="app"><aside class="side">'+brand+nav+'<a class="nb" href="#/">'+ico('store')+'<span>View site</span></a><div class="me"><span class="av">'+esc(initials())+'</span><div style="flex:1;min-width:0"><b style="display:block;color:#fff;overflow:hidden;text-overflow:ellipsis">'+esc(S.profile.full_name||'Staff')+'</b><small>'+esc(role())+'</small></div><button class="btn sm alt" style="color:#fff;border-color:#4a6a58" id="out">Log out</button></div></aside><main class="main">'+inner+'</main>'+bar+'</div>';
+return '<div class="app"><aside class="side">'+brand+nav+'<a class="nb" href="#/">'+ico('store')+'<span>View site</span></a><div class="me"><span class="av">'+esc(initials())+'</span><div style="flex:1;min-width:0"><b style="display:block;color:#fff;overflow:hidden;text-overflow:ellipsis">'+esc(S.profile.full_name||'Staff')+'</b><small>'+esc(role())+'</small></div><button class="btn sm alt" style="color:#fff;border-color:#4a6a58" id="out">Log out</button></div></aside><main class="main"><div class="topbar"><span class="tp">'+esc(portalName())+'</span><span class="tc"><span id="clk">'+clockText()+'</span> <small>Asia/Manila</small></span><span class="tn"><i id="conn" class="cdot"></i><a class="bellb" href="#/staff/alerts" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICO.bell+'</svg><b id="bellc" hidden>0</b></a></span></div>'+inner+'<footer class="sfoot"><span>'+esc(S.profile.full_name||'Staff')+' · '+esc(hz(role()))+' · '+esc(portalName())+'</span><span>Version '+APPV+' · <span id="cn2"></span> · © '+new Date().getFullYear()+' MYFU Café</span></footer></main>'+bar+'</div>';
 }
 function openMore(){const gs=navGroups(),m=document.createElement('div');m.className='sheet';m.innerHTML='<div>'+gs.map(g=>'<div class="nav-h">'+g[0]+'</div>'+g[1].map(v=>'<a href="#/staff/'+v[0]+'">'+ico(v[2])+v[1]+'</a>').join('')).join('')+'<a href="#/">'+ico('store')+'View site</a></div>';m.onclick=e=>{if(e.target===m||e.target.closest('a'))m.remove()};document.body.appendChild(m)}
 P.staff=v=>{if(!isStaff())return shell('<section class="s"><div class="wrap"><div class="empty">Staff access only.<br><br><a class="btn" href="#/stafflogin">Staff sign-in</a></div></div></section>','#/staff');
@@ -809,7 +829,8 @@ async function mine(){const box=$('#mine');try{const l=await call(sb.from('order
 new MutationObserver(()=>document.querySelectorAll('.tag').forEach(t=>{const h=hz(t.textContent);if(h!==t.textContent)t.textContent=h})).observe($('#app'),{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',()=>render());
 addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-dark]');if(!t)return;e.preventDefault();setDark(!isDark());render()});
-load().then(()=>render());
+load().then(()=>render()).finally(()=>{const sp=document.getElementById('splash');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),400);try{sessionStorage.setItem('myfu_splash','1')}catch(e){}}});
+setTimeout(()=>{const sp=document.getElementById('splash');if(sp)sp.remove()},8000);
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})});
 </script>
 <script src="/portal.js"></script>
