@@ -99,3 +99,9 @@
 - Owner Settings > Screen access: switch screens off per role (narrowing only, audited). Server rules by role are unchanged and remain the real protection.
 - Settings > Customer chat: support hours, welcome and closed messages; the chat window shows them using Philippine time.
 - Staff messenger: group chats (pick several people).
+
+## 2026-12-24 — Co-owner, kiosk-only, glass UI
+- New roles `co_owner` (almost Owner; cannot change/remove the Owner or screen access) and `kiosk` (face recognition + punches only, locked to #/kiosk).
+- `staff_ip_ok` now exempts co_owner so an IP policy cannot lock them out.
+- Staff footer is a compact bar pinned to the bottom; phone-safe.
+- Glass + bubble visual layer across website, staff screens, modals (translucent, blurred, floating soft bubbles, bouncy hover; respects dark mode and reduced motion).
