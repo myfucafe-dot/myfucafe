@@ -59,3 +59,9 @@
 - Checkout shows "Pay now online (GCash, Maya or card)" when PayMongo is configured; otherwise it is hidden. Track page shows a "Pay online" button for unpaid orders and "Payment received" when paid.
 - Worker allows POST `/functions/v1/create-payment`.
 - See docs/PAYMONGO.md.
+
+## 2026-12-23 - Editable menu and database hardening
+
+- Menu (Owner/Admin): Add item (with optional Small/Medium/Large prices created together), Edit (name, category, price, station, photo upload resized in the browser, stock tracking, availability), Categories (rename, order, hide, add). Items are hidden, never deleted. Every change is written to the audit log.
+- Migration 17: removed TRUNCATE/TRIGGER/REFERENCES table privileges from `anon` and `authenticated` on all public tables (browser roles never need them).
+- Modal dialogs now sit above the phone navigation bar.
