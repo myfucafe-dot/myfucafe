@@ -37,7 +37,7 @@ V.messages=async box=>{
 
 V.support=async box=>{
  const list=async()=>{clearInterval(poll);const n=await names(),cs=await call(sb.from('support_conversations').select('*').order('created_at',{ascending:false}).limit(100));
-  box.innerHTML=cs.length?cs.map(c=>'<button class="card line" style="width:100%;text-align:left;padding:14px 18px;margin-bottom:10px" data-c="'+c.id+'"><div style="flex:1"><b>'+esc((n[c.customer_id]||{}).full_name||'Customer')+'</b><div style="color:var(--mute)">'+mdate(c.created_at)+'</div></div><span class="tag">'+hz(c.status)+'</span></button>').join(''):empty('No customer chats yet.');
+  box.innerHTML=cs.length?cs.map(c=>'<button class="card line" style="width:100%;text-align:left;padding:14px 18px;margin-bottom:10px" data-c="'+c.id+'"><div style="flex:1"><b>'+esc((n[c.customer_id]||{}).full_name||c.guest_name||'Customer')+(c.guest_token?' (guest)':'')+'</b><div style="color:var(--mute)">'+mdate(c.created_at)+'</div></div><span class="tag">'+hz(c.status)+'</span></button>').join(''):empty('No customer chats yet.');
   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>open(cs.find(c=>c.id===b.dataset.c),n))};
  async function open(c,n){const done=['resolved','closed'].includes(c.status);
   box.innerHTML='<button class="btn sm alt" id="bk">Back</button> <button class="btn sm alt" id="am">Assign to me</button> <button class="btn sm" id="rs">Mark resolved</button>'+pane+(done?'':composer('<label><input type="checkbox" id="in" style="width:auto;min-height:0"> Internal note (customer cannot see)</label>'));
@@ -74,9 +74,10 @@ setInterval(()=>prompt_().catch(()=>{asked=null}),1500);
 const fab=document.createElement('button');fab.className='btn';fab.textContent='Chat with MYFU';fab.hidden=true;
 fab.style.cssText='position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.2)';document.body.appendChild(fab);
 let timer;
-const sync=()=>{const page=location.hash.split('/')[1]||'';fab.hidden=!(S.profile&&S.profile.active&&S.profile.role==='customer')||['kiosk','staff'].includes(page)};
+const sync=()=>{const page=location.hash.split('/')[1]||'';const staff=S.profile&&S.profile.active&&S.profile.role!=='customer';fab.hidden=!!staff||['kiosk','staff','stafflogin','login'].includes(page)};
 setInterval(sync,800);
 fab.onclick=async()=>{
+ if(!(S.profile&&S.profile.active&&S.profile.role==='customer'))return guestChat();
  const m=document.createElement('div');m.className='modal';
  m.innerHTML='<div style="width:min(440px,100%);max-height:90vh;overflow:auto"><div class="row"><h3 style="font-size:26px">MYFU Support</h3><button class="btn sm alt" id="cx">Close</button></div><p style="color:var(--mute)">Send us a message. Replies appear here when our team is available.</p>'+pane+composer()+'</div>';
  document.body.appendChild(m);
@@ -90,4 +91,20 @@ fab.onclick=async()=>{
  onSend(async t=>{await call(sb.rpc('support_send',{p_conv:id,p_body:t,p_internal:false}));await draw()});
  try{await draw()}catch(x){toast(x.message)}timer=setInterval(()=>draw().catch(()=>{}),5000);
 };
+
+/* Guests: no account needed. A secret token in this browser identifies the chat. */
+function guestChat(){
+ const K='myfu_guest_chat';let tok=null,nm='';try{const x=JSON.parse(localStorage.getItem(K)||'null');if(x){tok=x.t;nm=x.n||''}}catch(e){}
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML='<div style="width:min(440px,100%);max-height:90vh;overflow:auto"><div class="row"><h3 style="font-size:26px">MYFU Support</h3><button class="btn sm alt" id="cx">Close</button></div><p style="color:var(--mute)">Send us a message. Our team replies here when available. No account needed.</p>'+(tok?'':'<label>Your name<input id="gn" maxlength="60" autocomplete="name" value="'+esc(nm)+'"></label>')+pane+composer()+'</div>';
+ document.body.appendChild(m);let t2;const close=()=>{clearInterval(t2);m.remove()};$('#cx',m).onclick=close;
+ let last='',done=false;
+ const draw=async()=>{if(!m.isConnected)return clearInterval(t2);if(!tok)return;const j=await call(sb.rpc('guest_chat_read',{p_token:tok}));
+  if(!j){try{localStorage.removeItem(K)}catch(e){}tok=null;return}
+  done=['resolved','closed'].includes(j.status);
+  const h=j.messages.map(x=>bubble(x,x.from_staff?'MYFU team':'You',!x.from_staff)).join('')+(done?'<p style="color:var(--mute)">This chat was resolved. Send a message to start a new one.</p>':'');
+  if(h!==last){last=h;$('#ml',m).innerHTML=h;$('#ml',m).scrollTop=1e9}};
+ onSend(async t=>{const name=($('#gn',m)||{}).value||nm;const r=await call(sb.rpc('guest_chat_send',{p_token:done?null:tok,p_name:name,p_body:t}));tok=r;nm=name;try{localStorage.setItem(K,JSON.stringify({t:tok,n:nm}))}catch(e){}const g=$('#gn',m);if(g)g.closest('label').remove();done=false;await draw()});
+ draw().catch(()=>{});t2=setInterval(()=>draw().catch(()=>{}),5000);
+}
 })();
