@@ -47,3 +47,9 @@
 ## 2026-12-22 - Head-turn check is now opt-in
 
 - The head-turn liveness check is OFF by default (it is not calibrated on real people and could block real staff). The Owner can turn it on in Face attendance after testing with the whole team.
+
+## 2026-12-22 - Drink size picker and grouped POS tiles
+
+- Customer menu/home: one card per drink ("From ₱59"); tapping opens a sheet with Small/Medium/Large, quantity and "Add to order". Esc/backdrop closes it.
+- POS: one tile per drink with S/M/L buttons (out-of-stock sizes disabled).
+- Note: direct uploads to the Worker (source "api") replace what GitHub builds. The site should be deployed only by pushing to `main`.
