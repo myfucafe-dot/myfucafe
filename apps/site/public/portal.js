@@ -1,0 +1,93 @@
+/* Leave, internal messenger and customer support screens. Uses the helpers in index.html. */
+(()=>{
+const APPROVE=['owner','admin','manager'],SUPPORT=['owner','admin','manager','cashier'];
+VIEWS.push(['leave','Leave','appr',STAFF],['messages','Messages','staff',STAFF],['support','Customer chat','store',SUPPORT],['news','Announcements','appr',STAFF]);
+GROUP.leave=GROUP.messages='Team';GROUP.support='Sell';GROUP.news='Team';
+const me=()=>S.user.id;
+const names=async()=>Object.fromEntries((await call(sb.rpc('chat_directory'))).map(p=>[p.id,p]));
+const empty=t=>'<div class="empty card">'+t+'</div>';
+const bubble=(m,who,mine)=>'<div style="margin:8px 0;text-align:'+(mine?'right':'left')+'"><small style="color:var(--mute)">'+esc(who)+' · '+mdate(m.created_at)+(m.internal?' · internal note':'')+'</small><div class="card" style="display:inline-block;max-width:85%;padding:8px 12px;white-space:pre-wrap;text-align:left;overflow-wrap:anywhere'+(m.internal?';border-style:dashed':'')+'">'+esc(m.body)+'</div></div>';
+const composer=extra=>'<textarea id="cm" rows="2" maxlength="2000" aria-label="Message" placeholder="Type a message"></textarea>'+(extra||'')+'<div class="row" style="margin-top:8px"><span></span><button class="btn" id="cs">Send</button></div>';
+function onSend(fn){$('#cs').onclick=async()=>{const t=$('#cm').value.trim();if(!t)return;$('#cs').disabled=true;try{await fn(t);$('#cm').value=''}catch(x){toast(x.message)}$('#cs').disabled=false}}
+/* Refresh only the message list so typing is not lost. */
+async function stream(el,load){let last='';const draw=async()=>{const h=await load();if(h!==last){last=h;el.innerHTML=h;el.scrollTop=el.scrollHeight}};await draw();clearInterval(poll);poll=setInterval(()=>draw().catch(()=>{}),5000);return draw}
+const pane='<div id="ml" style="max-height:50vh;overflow:auto;margin-bottom:10px"></div>';
+
+V.leave=async box=>{
+ const boss=APPROVE.includes(role());
+ const[l,n]=await Promise.all([call(sb.from('leave_applications').select('*').order('created_at',{ascending:false}).limit(100)),names()]);
+ $('#pa').innerHTML='<button class="btn" id="nl">Apply for leave</button>';
+ box.innerHTML=l.length?l.map(a=>'<div class="card" style="padding:14px 18px;margin-bottom:10px"><div class="row"><b>'+esc((n[a.user_id]||{}).full_name||'Staff')+' · '+hz(a.leave_type)+'</b><span class="tag '+(a.status==='approved'?'ok':a.status==='rejected'?'bad':'warn')+'">'+hz(a.status)+'</span></div><div>'+esc(a.date_from)+' to '+esc(a.date_to)+'</div><div style="color:var(--mute)">'+esc(a.reason)+(a.decision_note?' · '+esc(a.decision_note):'')+'</div>'+(boss&&a.status==='pending'&&a.user_id!==me()?'<p><button class="btn sm" data-ok="'+a.id+'">Approve</button> <button class="btn sm alt" data-no="'+a.id+'">Reject</button></p>':'')+'</div>').join(''):empty('No leave applications yet.');
+ $('#nl').onclick=()=>form('Apply for leave',[{l:'Type',o:['vacation','sick','emergency','unpaid','other'].map(t=>[t,hz(t)])},{l:'From',t:'date'},{l:'To',t:'date'},{l:'Reason'}],'Submit',async([t,f,to,why])=>{await call(sb.rpc('request_leave',{p_type:t,p_from:f||null,p_to:to||null,p_reason:why}));document.querySelector('.modal').remove();toast('Leave submitted');V.leave(box)});
+ box.querySelectorAll('[data-ok],[data-no]').forEach(b=>b.onclick=()=>{const yes=!!b.dataset.ok;form(yes?'Approve leave':'Reject leave',[{l:'Note (optional)'}],'Confirm',async([note])=>{await call(sb.rpc('decide_leave',{p_id:b.dataset.ok||b.dataset.no,p_approve:yes,p_note:note}));document.querySelector('.modal').remove();V.leave(box)})});
+};
+
+V.messages=async box=>{
+ const n=await names(),[cs,ms]=await Promise.all([call(sb.from('conversations').select('*').order('created_at',{ascending:false})),call(sb.from('conversation_members').select('*'))]);
+ const label=c=>c.title||ms.filter(m=>m.conversation_id===c.id&&m.user_id!==me()).map(m=>(n[m.user_id]||{}).full_name||'Staff').join(', ');
+ $('#pa').innerHTML='<button class="btn" id="nc">New chat</button>';
+ const list=()=>{clearInterval(poll);box.innerHTML=cs.length?cs.map(c=>'<button class="card line" style="width:100%;text-align:left;padding:14px 18px;margin-bottom:10px" data-c="'+c.id+'"><b>'+esc(label(c))+'</b></button>').join(''):empty('No conversations yet.');box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>open(b.dataset.c))};
+ async function open(id){const c=cs.find(x=>x.id===id);box.innerHTML='<button class="btn sm alt" id="bk">Back</button><h3>'+esc(c?label(c):'Chat')+'</h3>'+pane+composer();$('#bk').onclick=list;
+  const draw=await stream($('#ml'),async()=>(await call(sb.from('messages').select('*').eq('conversation_id',id).order('id',{ascending:false}).limit(100))).reverse().map(m=>bubble(m,(n[m.sender_id]||{}).full_name||'Staff',m.sender_id===me())).join('')||empty('Say hello.'));
+  call(sb.rpc('mark_conversation_read',{p_conv:id})).catch(()=>{});
+  onSend(async t=>{await call(sb.rpc('send_message',{p_conv:id,p_body:t}));await draw()})}
+ $('#nc').onclick=()=>form('New chat',[{l:'Staff member',o:Object.values(n).filter(p=>p.is_staff&&p.id!==me()).map(p=>[p.id,p.full_name||p.role])},{l:'Title (optional)'}],'Start',async([u,t])=>{if(!u)throw new Error('No other staff to message yet');await call(sb.rpc('start_conversation',{p_members:[u],p_title:t}));document.querySelector('.modal').remove();V.messages(box)});
+ list();
+};
+
+V.support=async box=>{
+ const list=async()=>{clearInterval(poll);const n=await names(),cs=await call(sb.from('support_conversations').select('*').order('created_at',{ascending:false}).limit(100));
+  box.innerHTML=cs.length?cs.map(c=>'<button class="card line" style="width:100%;text-align:left;padding:14px 18px;margin-bottom:10px" data-c="'+c.id+'"><div style="flex:1"><b>'+esc((n[c.customer_id]||{}).full_name||'Customer')+'</b><div style="color:var(--mute)">'+mdate(c.created_at)+'</div></div><span class="tag">'+hz(c.status)+'</span></button>').join(''):empty('No customer chats yet.');
+  box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>open(cs.find(c=>c.id===b.dataset.c),n))};
+ async function open(c,n){const done=['resolved','closed'].includes(c.status);
+  box.innerHTML='<button class="btn sm alt" id="bk">Back</button> <button class="btn sm alt" id="am">Assign to me</button> <button class="btn sm" id="rs">Mark resolved</button>'+pane+(done?'':composer('<label><input type="checkbox" id="in" style="width:auto;min-height:0"> Internal note (customer cannot see)</label>'));
+  $('#bk').onclick=list;
+  const up=(s,a,msg)=>async()=>{try{await call(sb.rpc('support_update',{p_conv:c.id,p_status:s,p_assignee:a}));toast(msg);if(s)list()}catch(x){toast(x.message)}};
+  $('#am').onclick=up(null,me(),'Assigned to you');$('#rs').onclick=up('resolved',null,'Resolved');
+  const draw=await stream($('#ml'),async()=>(await call(sb.from('support_messages').select('*').eq('conversation_id',c.id).order('id').limit(300))).map(m=>bubble(m,(n[m.sender_id]||{}).full_name||(m.from_staff?'Staff':'Customer'),m.from_staff)).join(''));
+  if(!done)onSend(async t=>{await call(sb.rpc('support_send',{p_conv:c.id,p_body:t,p_internal:$('#in').checked}));await draw()})}
+ await list();
+};
+
+V.news=async box=>{
+ const[l,ak]=await Promise.all([call(sb.from('announcements').select('*').order('created_at',{ascending:false}).limit(50)),call(sb.from('announcement_acks').select('*').eq('user_id',me()))]);
+ const seen=new Set(ak.map(a=>a.announcement_id));
+ if(APPROVE.includes(role())){$('#pa').innerHTML='<button class="btn" id="na">Post announcement</button>';$('#na').onclick=()=>form('Post announcement',[{l:'Title'},{l:'Message'},{l:'Must acknowledge?',o:[['','No'],['1','Yes']]}],'Post',async([t,b,m])=>{await call(sb.rpc('post_announcement',{p_title:t,p_body:b,p_mandatory:!!m}));document.querySelector('.modal').remove();V.news(box)})}
+ box.innerHTML=l.length?l.map(a=>'<div class="card" style="padding:14px 18px;margin-bottom:10px"><b>'+esc(a.title)+'</b><div style="white-space:pre-wrap">'+esc(a.body)+'</div><small style="color:var(--mute)">'+mdate(a.created_at)+(seen.has(a.id)?' · acknowledged':'')+'</small>'+(a.mandatory&&!seen.has(a.id)?'<p><button class="btn sm" data-a="'+a.id+'">I have read this</button></p>':'')+'</div>').join(''):empty('No announcements yet.');
+ box.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{try{await call(sb.rpc('ack_announcement',{p_id:b.dataset.a}));V.news(box)}catch(x){toast(x.message)}});
+};
+
+/* Show unacknowledged mandatory announcements once a staff member is signed in. */
+let asked=null;
+async function prompt_(){
+ if(!isStaff()||asked===me()||!location.hash.startsWith('#/staff'))return;asked=me();
+ const[l,ak]=await Promise.all([call(sb.from('announcements').select('*').eq('mandatory',true).order('created_at',{ascending:false}).limit(20)),call(sb.from('announcement_acks').select('*').eq('user_id',me()))]);
+ const todo=l.filter(a=>!ak.some(k=>k.announcement_id===a.id));
+ const next=()=>{const a=todo.shift();if(!a)return;const m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div style="max-height:90vh;overflow:auto"><h3 style="font-size:26px">'+esc(a.title)+'</h3><p style="white-space:pre-wrap">'+esc(a.body)+'</p><button class="btn" id="ok">I have read this</button></div>';
+  document.body.appendChild(m);$('#ok',m).onclick=async()=>{try{await call(sb.rpc('ack_announcement',{p_id:a.id}));m.remove();next()}catch(x){toast(x.message)}}};
+ next();
+}
+setInterval(()=>prompt_().catch(()=>{asked=null}),1500);
+
+/* Customer side: floating button for signed-in customers. */
+const fab=document.createElement('button');fab.className='btn';fab.textContent='Chat with MYFU';fab.hidden=true;
+fab.style.cssText='position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.2)';document.body.appendChild(fab);
+let timer;
+const sync=()=>{const page=location.hash.split('/')[1]||'';fab.hidden=!(S.profile&&S.profile.active&&S.profile.role==='customer')||['kiosk','staff'].includes(page)};
+setInterval(sync,800);
+fab.onclick=async()=>{
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML='<div style="width:min(440px,100%);max-height:90vh;overflow:auto"><div class="row"><h3 style="font-size:26px">MYFU Support</h3><button class="btn sm alt" id="cx">Close</button></div><p style="color:var(--mute)">Send us a message. Replies appear here when our team is available.</p>'+pane+composer()+'</div>';
+ document.body.appendChild(m);
+ const close=()=>{clearInterval(timer);m.remove()};$('#cx',m).onclick=close;
+ let id=null,last='';
+ const draw=async()=>{if(!m.isConnected)return clearInterval(timer);const c=await call(sb.from('support_conversations').select('*').order('created_at',{ascending:false}).limit(1));
+  const ms=c[0]?await call(sb.from('support_messages').select('*').eq('conversation_id',c[0].id).order('id').limit(300)):[];
+  id=c[0]&&['open','pending'].includes(c[0].status)?c[0].id:null;
+  const h=ms.map(x=>bubble(x,x.from_staff?'MYFU team':'You',!x.from_staff)).join('')+(c[0]&&!id?'<p style="color:var(--mute)">This chat was resolved. Send a message to start a new one.</p>':'');
+  if(h!==last){last=h;$('#ml',m).innerHTML=h;$('#ml',m).scrollTop=1e9}};
+ onSend(async t=>{await call(sb.rpc('support_send',{p_conv:id,p_body:t,p_internal:false}));await draw()});
+ try{await draw()}catch(x){toast(x.message)}timer=setInterval(()=>draw().catch(()=>{}),5000);
+};
+})();
