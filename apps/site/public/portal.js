@@ -71,10 +71,10 @@ async function prompt_(){
 setInterval(()=>prompt_().catch(()=>{asked=null}),1500);
 
 /* Customer side: floating button for signed-in customers. */
-const fab=document.createElement('button');fab.className='btn';fab.textContent='Chat with MYFU';fab.hidden=true;
+const fab=document.createElement('button');fab.className='btn';fab.textContent='Chat with MYFU';fab.style.display='none';
 fab.style.cssText='position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.2)';document.body.appendChild(fab);
 let timer;
-const sync=()=>{const page=location.hash.split('/')[1]||'';const staff=S.profile&&S.profile.active&&S.profile.role!=='customer';fab.hidden=!!staff||['kiosk','staff','stafflogin','login'].includes(page)};
+const sync=()=>{const page=location.hash.split('/')[1]||'';const staff=S.profile&&S.profile.active&&S.profile.role!=='customer';fab.style.display=(!!staff||['kiosk','staff','stafflogin','login'].includes(page))?'none':''};
 setInterval(sync,800);
 fab.onclick=async()=>{
  if(!(S.profile&&S.profile.active&&S.profile.role==='customer'))return guestChat();

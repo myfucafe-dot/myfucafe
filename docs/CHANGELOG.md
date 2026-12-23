@@ -84,3 +84,8 @@
 
 ## Internal documentation
 - Added SYSTEM_ARCHITECTURE, DATABASE_STRUCTURE, PERMISSION_MATRIX, SECURITY_AUDIT, KNOWN_ISSUES, written from the live database state.
+
+## Guest chat, schedules
+- Guest customer chat without an account (`guest_chat_send`, `guest_chat_read`; rate limited; internal notes never returned). Chat button hidden on staff and login pages (the hidden attribute was being overridden by CSS).
+- Work schedules: table `work_schedules`, RPC `set_schedule`, screen `schedule.js` (managers edit a week grid; staff see their own week).
+- Tested leave, messages, customer support and announcements against the real database with rollback tests (customer isolation, internal notes hidden, cashier cannot approve own leave) and UI mocks.
