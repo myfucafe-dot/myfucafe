@@ -94,3 +94,8 @@
 - Command center redesigned from the Owner's reference: welcome banner, store status card, KPI row, sales chart (Today / 7 days / 30 days), recent orders, quick access, notifications. All figures come from the database; trends show only when yesterday has data. No photos or branding were copied from the reference.
 - Staff sidebar is espresso brown by default and follows the Settings theme when a custom color is chosen.
 - Dark mode: follows the device setting, toggle in the website footer and Settings > Theme.
+
+## Access control, support hours, group chat
+- Owner Settings > Screen access: switch screens off per role (narrowing only, audited). Server rules by role are unchanged and remain the real protection.
+- Settings > Customer chat: support hours, welcome and closed messages; the chat window shows them using Philippine time.
+- Staff messenger: group chats (pick several people).

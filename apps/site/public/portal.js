@@ -31,7 +31,10 @@ V.messages=async box=>{
   const draw=await stream($('#ml'),async()=>(await call(sb.from('messages').select('*').eq('conversation_id',id).order('id',{ascending:false}).limit(100))).reverse().map(m=>bubble(m,(n[m.sender_id]||{}).full_name||'Staff',m.sender_id===me())).join('')||empty('Say hello.'));
   call(sb.rpc('mark_conversation_read',{p_conv:id})).catch(()=>{});
   onSend(async t=>{await call(sb.rpc('send_message',{p_conv:id,p_body:t}));await draw()})}
- $('#nc').onclick=()=>form('New chat',[{l:'Staff member',o:Object.values(n).filter(p=>p.is_staff&&p.id!==me()).map(p=>[p.id,p.full_name||p.role])},{l:'Title (optional)'}],'Start',async([u,t])=>{if(!u)throw new Error('No other staff to message yet');await call(sb.rpc('start_conversation',{p_members:[u],p_title:t}));document.querySelector('.modal').remove();V.messages(box)});
+ $('#nc').onclick=()=>{const staff=Object.values(n).filter(p=>p.is_staff&&p.id!==me()),m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div style="max-height:90vh;overflow:auto;width:min(440px,100%)"><h3 style="font-size:26px">New chat</h3><p class="sub">Pick one person for a direct message, or several for a group.</p>'+(staff.length?staff.map(p=>'<label class="row" style="justify-content:flex-start;gap:8px;margin-top:6px"><input type="checkbox" style="width:auto;min-height:0" data-p="'+p.id+'"> '+esc(p.full_name||p.role)+' <small style="color:var(--mute)">'+esc(hz(p.role))+'</small></label>').join(''):'<div class="empty">No other staff yet.</div>')+'<label for="gt">Group name (optional)</label><input id="gt" maxlength="80"><div class="err" id="ge"></div><div class="row" style="margin-top:12px"><button class="btn alt" id="gx">Cancel</button><button class="btn" id="gs">Start</button></div></div>';
+  document.body.appendChild(m);$('#gx',m).onclick=()=>m.remove();
+  $('#gs',m).onclick=async()=>{const ids=[...m.querySelectorAll('[data-p]:checked')].map(i=>i.dataset.p);if(!ids.length){$('#ge',m).textContent='Choose at least one person.';return}try{await call(sb.rpc('start_conversation',{p_members:ids,p_title:$('#gt',m).value}));m.remove();V.messages(box)}catch(x){$('#ge',m).textContent=x.message}}};
  list();
 };
 
@@ -70,6 +73,12 @@ async function prompt_(){
 }
 setInterval(()=>prompt_().catch(()=>{asked=null}),1500);
 
+
+/* Support hours come from Settings > Customer chat. Times are Asia/Manila. */
+function supportNote(){const c=S.content||{},o=c.support_open,cl=c.support_close;let open=true;
+ if(o&&cl){const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Manila'})),m=n.getHours()*60+n.getMinutes(),f=t=>{const[h,mm]=t.split(':').map(Number);return h*60+mm};open=f(o)<=f(cl)?(m>=f(o)&&m<f(cl)):(m>=f(o)||m<f(cl))}
+ const hrs=o&&cl?' Support hours: '+o+' to '+cl+' (Philippine time).':'';
+ return open?(c.support_welcome||'Send us a message. Our team replies here as soon as they can.')+hrs:(c.support_offline||'We are closed now. Leave a message and we will reply when we open.')+hrs}
 /* Customer side: floating button for signed-in customers. */
 const fab=document.createElement('button');fab.className='btn';fab.textContent='Chat with MYFU';fab.style.display='none';
 fab.style.cssText='position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.2)';document.body.appendChild(fab);
@@ -79,7 +88,7 @@ setInterval(sync,800);
 fab.onclick=async()=>{
  if(!(S.profile&&S.profile.active&&S.profile.role==='customer'))return guestChat();
  const m=document.createElement('div');m.className='modal';
- m.innerHTML='<div style="width:min(440px,100%);max-height:90vh;overflow:auto"><div class="row"><h3 style="font-size:26px">MYFU Support</h3><button class="btn sm alt" id="cx">Close</button></div><p style="color:var(--mute)">Send us a message. Replies appear here when our team is available.</p>'+pane+composer()+'</div>';
+ m.innerHTML='<div style="width:min(440px,100%);max-height:90vh;overflow:auto"><div class="row"><h3 style="font-size:26px">MYFU Support</h3><button class="btn sm alt" id="cx">Close</button></div><p style="color:var(--mute)">'+esc(supportNote())+'</p>'+pane+composer()+'</div>';
  document.body.appendChild(m);
  const close=()=>{clearInterval(timer);m.remove()};$('#cx',m).onclick=close;
  let id=null,last='';
@@ -96,7 +105,7 @@ fab.onclick=async()=>{
 function guestChat(){
  const K='myfu_guest_chat';let tok=null,nm='';try{const x=JSON.parse(localStorage.getItem(K)||'null');if(x){tok=x.t;nm=x.n||''}}catch(e){}
  const m=document.createElement('div');m.className='modal';
- m.innerHTML='<div style="width:min(440px,100%);max-height:90vh;overflow:auto"><div class="row"><h3 style="font-size:26px">MYFU Support</h3><button class="btn sm alt" id="cx">Close</button></div><p style="color:var(--mute)">Send us a message. Our team replies here when available. No account needed.</p>'+(tok?'':'<label>Your name<input id="gn" maxlength="60" autocomplete="name" value="'+esc(nm)+'"></label>')+pane+composer()+'</div>';
+ m.innerHTML='<div style="width:min(440px,100%);max-height:90vh;overflow:auto"><div class="row"><h3 style="font-size:26px">MYFU Support</h3><button class="btn sm alt" id="cx">Close</button></div><p style="color:var(--mute)">'+esc(supportNote())+' No account needed.</p>'+(tok?'':'<label>Your name<input id="gn" maxlength="60" autocomplete="name" value="'+esc(nm)+'"></label>')+pane+composer()+'</div>';
  document.body.appendChild(m);let t2;const close=()=>{clearInterval(t2);m.remove()};$('#cx',m).onclick=close;
  let last='',done=false;
  const draw=async()=>{if(!m.isConnected)return clearInterval(t2);if(!tok)return;const j=await call(sb.rpc('guest_chat_read',{p_token:tok}));
