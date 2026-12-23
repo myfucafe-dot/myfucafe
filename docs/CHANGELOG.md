@@ -53,3 +53,9 @@
 - Customer menu/home: one card per drink ("From ₱59"); tapping opens a sheet with Small/Medium/Large, quantity and "Add to order". Esc/backdrop closes it.
 - POS: one tile per drink with S/M/L buttons (out-of-stock sizes disabled).
 - Note: direct uploads to the Worker (source "api") replace what GitHub builds. The site should be deployed only by pushing to `main`.
+
+## 2026-12-23 - Online payment in the site
+
+- Checkout shows "Pay now online (GCash, Maya or card)" when PayMongo is configured; otherwise it is hidden. Track page shows a "Pay online" button for unpaid orders and "Payment received" when paid.
+- Worker allows POST `/functions/v1/create-payment`.
+- See docs/PAYMONGO.md.
