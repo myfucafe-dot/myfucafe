@@ -77,3 +77,7 @@
 - Settings (Owner/Admin): business details (name, address, phone, receipt footer), theme (presets + custom main/accent colors with readability checks and reset), POS (order types, default type, payment methods, quick cash buttons, table field, receipt after sale, paper width). Saved to `site_content` / `settings`, audited, applied immediately.
 - Customer tracking portal `#/track`: find an order by order number + phone (`find_order`, migration 19), recent orders on the device, "Track order" in the menu, link to account for all orders.
 - Forgot password / reset password pages (`#/reset`, `#/newpass`) and friendlier sign-up errors. The Supabase Auth Site URL and Redirect URLs must include the site address for reset and confirmation links to work.
+
+## Payment verification fallback
+- New edge function `verify-payment` (no dependency on the PayMongo webhook), allowed in the Worker as POST only.
+- Track page checks payment on load and offers "I already paid. Check my payment".

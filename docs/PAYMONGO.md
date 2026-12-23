@@ -24,3 +24,6 @@ The site proxy allows only POST `/functions/v1/create-payment` for this feature.
 
 ## Deployment rule
 Edge Function source lives in Supabase; the site is deployed only by pushing to `main`. Do not upload the Worker directly: it replaces the GitHub build.
+
+## Payment check without the webhook (`verify-payment`)
+If PayMongo does not deliver webhooks, orders would stay "pending" even after paying. The edge function `verify-payment` takes only the order token, asks PayMongo directly for the checkout status, and records the payment through the same idempotent, amount-checked `apply_online_payment` function. The tracking page calls it automatically on load and has an "I already paid. Check my payment" button. The webhook is still the main path: register it in PayMongo (Developers > Webhooks) at `https://<project>.supabase.co/functions/v1/paymongo-webhook`, event `checkout_session.payment.paid`.
