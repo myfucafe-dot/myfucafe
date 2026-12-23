@@ -81,3 +81,6 @@
 ## Payment verification fallback
 - New edge function `verify-payment` (no dependency on the PayMongo webhook), allowed in the Worker as POST only.
 - Track page checks payment on load and offers "I already paid. Check my payment".
+
+## Internal documentation
+- Added SYSTEM_ARCHITECTURE, DATABASE_STRUCTURE, PERMISSION_MATRIX, SECURITY_AUDIT, KNOWN_ISSUES, written from the live database state.
