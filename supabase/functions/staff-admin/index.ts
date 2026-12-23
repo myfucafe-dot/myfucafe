@@ -1,12 +1,12 @@
-// Copy of the deployed Supabase Edge Function `staff-admin` (v1, created by the other Claude session).
-// Creates/reset employee accounts WITHOUT a personal email. Uses the service role key that Supabase injects
-// into the function environment; it is never sent to the browser.
+// Copy of the deployed Supabase Edge Function `staff-admin` (v4). Creates/resets employee accounts WITHOUT a personal email.
+// Uses the service role key that Supabase injects into the function environment; it is never sent to the browser.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const DOMAIN = 'staff.myfu.invalid'; // internal login identifier, never a mailbox, no email is ever sent
 const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info' };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
-const ROLES = ['cashier', 'kitchen', 'manager', 'admin'];
+const STAFF_ROLES = ['cashier', 'kitchen', 'barista', 'baker', 'hr', 'accounting'];
+const ROLES = [...STAFF_ROLES, 'manager', 'admin'];
 
 function genPassword() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
   if (!u?.user) return out({ error: 'not signed in' }, 401);
   const admin = createClient(url, svc, { auth: { persistSession: false } });
   const { data: me } = await admin.from('profiles').select('role,active').eq('id', u.user.id).single();
-  if (!me?.active || !['owner', 'admin'].includes(me.role)) return out({ error: 'not allowed' }, 403);
+  if (!me?.active || !['owner', 'co_owner', 'admin'].includes(me.role)) return out({ error: 'not allowed' }, 403);
 
   let b: any;
   try { b = await req.json(); } catch { return out({ error: 'invalid request' }, 400); }
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     if (!/^[a-z0-9_]{4,20}$/.test(username)) return out({ error: 'Employee ID: 4 to 20 letters, numbers or underscore' }, 400);
     if (full.length < 2) return out({ error: 'Full name required' }, 400);
     if (!ROLES.includes(role)) return out({ error: 'invalid role' }, 400);
-    if (me.role === 'admin' && !['cashier', 'kitchen'].includes(role)) return out({ error: 'Only the Owner can create managers or admins' }, 403);
+    if (me.role === 'admin' && !STAFF_ROLES.includes(role)) return out({ error: 'Only the Owner can create managers or admins' }, 403);
     const { data: dup } = await admin.from('profiles').select('id').eq('username', username).maybeSingle();
     if (dup) return out({ error: 'That Employee ID is already used' }, 409);
     const generated = !b.password;
@@ -58,7 +58,8 @@ Deno.serve(async (req) => {
     const { data: t } = await admin.from('profiles').select('id,role,username').eq('id', String(b.user_id || '')).maybeSingle();
     if (!t || t.role === 'customer') return out({ error: 'unknown employee' }, 404);
     if (t.role === 'owner' && u.user.id !== t.id) return out({ error: 'not allowed' }, 403);
-    if (me.role === 'admin' && !['cashier', 'kitchen'].includes(t.role)) return out({ error: 'not allowed' }, 403);
+    if (t.role === 'co_owner' && me.role !== 'owner' && u.user.id !== t.id) return out({ error: 'only the Owner can reset a co-owner' }, 403);
+    if (me.role === 'admin' && !STAFF_ROLES.includes(t.role)) return out({ error: 'not allowed' }, 403);
     const generated = !b.password;
     const password = b.password ? String(b.password) : genPassword();
     if (password.length < 8) return out({ error: 'Password must be at least 8 characters' }, 400);

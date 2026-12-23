@@ -1,0 +1,7 @@
+-- Applied to the database via the Supabase MCP as "kiosk_role_and_co_owner".
+-- Comment-only record (the live DB is the source of truth):
+--  * profiles_role_check now allows co_owner and kiosk
+--  * real_role() returns the true role; app_role() maps co_owner -> owner
+--  * kiosk accounts are excluded from every staff check; set_kiosk_device sets role kiosk/customer
+--  * set_staff_role / set_staff_active / update_staff_profile protect owner and co_owner
+--  * set_module_access and network policy functions are real-owner only
