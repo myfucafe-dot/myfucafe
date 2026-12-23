@@ -89,3 +89,8 @@
 - Guest customer chat without an account (`guest_chat_send`, `guest_chat_read`; rate limited; internal notes never returned). Chat button hidden on staff and login pages (the hidden attribute was being overridden by CSS).
 - Work schedules: table `work_schedules`, RPC `set_schedule`, screen `schedule.js` (managers edit a week grid; staff see their own week).
 - Tested leave, messages, customer support and announcements against the real database with rollback tests (customer isolation, internal notes hidden, cashier cannot approve own leave) and UI mocks.
+
+## Dashboard redesign and dark mode
+- Command center redesigned from the Owner's reference: welcome banner, store status card, KPI row, sales chart (Today / 7 days / 30 days), recent orders, quick access, notifications. All figures come from the database; trends show only when yesterday has data. No photos or branding were copied from the reference.
+- Staff sidebar is espresso brown by default and follows the Settings theme when a custom color is chosen.
+- Dark mode: follows the device setting, toggle in the website footer and Settings > Theme.
