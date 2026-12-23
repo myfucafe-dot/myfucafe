@@ -65,3 +65,8 @@
 - Menu (Owner/Admin): Add item (with optional Small/Medium/Large prices created together), Edit (name, category, price, station, photo upload resized in the browser, stock tracking, availability), Categories (rename, order, hide, add). Items are hidden, never deleted. Every change is written to the audit log.
 - Migration 17: removed TRUNCATE/TRIGGER/REFERENCES table privileges from `anon` and `authenticated` on all public tables (browser roles never need them).
 - Modal dialogs now sit above the phone navigation bar.
+
+## 2026-12-23 - Payment function fix, owner phone navigation
+
+- Fixed: "Pay online" returned "Order not found" because the payment Edge Function (service role) had no permission to read orders. Migration 18 grants only what it needs (read orders/items, update `orders.pay_online`, read/insert `payment_attempts`). Verified it still cannot change an order total.
+- Phone bottom bar is now role-aware: Owner/Admin/Manager see Command center, Online orders, Menu, Staff, then More. The link to the public site in the staff menu is now "View site" (the editor is "Website").
