@@ -48,7 +48,7 @@ main.main:has(>.sfoot){display:flex;flex-direction:column;min-height:100vh}main.
 #splash{position:fixed;inset:0;z-index:999;background:#123524;display:grid;place-items:center;transition:opacity .35s ease}#splash.out{opacity:0;pointer-events:none}
 #splash .sp{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;animation:spin .7s ease both}#splash svg{width:84px;height:84px}#splash b{font:700 34px 'Cormorant Garamond',serif;letter-spacing:.2em;margin-left:.2em}#splash small{color:#c8a24d;letter-spacing:.5em;font-size:12px;margin-left:.5em}
 @keyframes spin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#splash .sp{animation:none}#splash{transition:none}}
+#splash .spbar{width:min(220px,60vw);height:4px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:18px}#splash .spbar i{display:block;width:40%;height:100%;border-radius:99px;background:linear-gradient(90deg,#c8a24d,#f1dd9a);animation:spbar 1.4s ease-in-out infinite}@keyframes spbar{from{transform:translateX(-110%)}to{transform:translateX(260%)}}#splash p{margin:10px 0 0;font-size:13px;color:#dfe9e2;min-height:20px}#splash::before,#splash::after{content:'';position:absolute;border-radius:50%;pointer-events:none;filter:blur(3px)}#splash::before{width:60vmax;height:60vmax;left:-20vmax;top:-20vmax;background:radial-gradient(circle,rgba(200,162,77,.28),transparent 62%);animation:bubA 9s ease-in-out infinite alternate}#splash::after{width:56vmax;height:56vmax;right:-18vmax;bottom:-20vmax;background:radial-gradient(circle,rgba(47,122,85,.45),transparent 64%);animation:bubB 11s ease-in-out infinite alternate}#spskip{position:absolute;right:18px;top:calc(14px + env(safe-area-inset-top));border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;border-radius:99px;padding:8px 16px;font:600 13px Inter,sans-serif;cursor:pointer}@media(prefers-reduced-motion:reduce){#splash .sp,#splash .spbar i,#splash::before,#splash::after{animation:none}#splash{transition:none}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font:14.5px/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;color:var(--g);margin:0;line-height:1.1;font-weight:600}
@@ -208,7 +208,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--g2);box-sha
 </style>
 </head>
 <body>
-<div id="splash" role="status" aria-label="Loading MYFU Café"><div class="sp"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#123524"/><g transform="rotate(-35 20 20)"><ellipse cx="20" cy="20" rx="8" ry="11.5" fill="#c8a24d"/><path d="M20 9c-3 4 3 7 0 11s3 7 0 11" stroke="#123524" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></svg><b>MYFU</b><small>CAFÉ</small></div></div>
+<div id="splash" role="status" aria-label="Loading MYFU Café"><div class="sp"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#123524"/><g transform="rotate(-35 20 20)"><ellipse cx="20" cy="20" rx="8" ry="11.5" fill="#c8a24d"/><path d="M20 9c-3 4 3 7 0 11s3 7 0 11" stroke="#123524" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></svg><b>MYFU</b><small>CAFÉ</small><div class="spbar" aria-hidden="true"><i></i></div><p id="spst">Preparing your café…</p></div><button id="spskip" type="button">Skip</button></div>
 <script>try{if(sessionStorage.getItem('myfu_splash'))document.getElementById('splash').remove()}catch(e){}</script>
 <div id="app"></div>
 <div id="toast" class="toast" hidden></div>
@@ -247,7 +247,7 @@ const img=p=>p.image?'<img loading="lazy" alt="'+esc(p.name)+'" src="'+esc(p.ima
 function shell(inner,route){
 const L=[['#/','Home'],['#/menu','Menu'],['#/promos','Promotions'],['#/story','About'],['#/visit','Visit us'],['#/track','Track order']];
 return '<header class="top"><div class="wrap">'+brand+'<nav class="main">'+L.map((l,i)=>'<a class="'+(route===l[0]?'on':'')+'" href="'+l[0]+'">'+l[1]+'</a>').join('')+'</nav><div class="acts">'+(isStaff()?'<a class="btn alt sm" href="#/staff/home">Staff</a>':'')+'<a class="cartbtn" href="#/cart" aria-label="Cart">'+ico('cart')+(cartN()?'<b>'+cartN()+'</b>':'')+'</a>'+(S.user?'<a class="av" href="#/account" aria-label="My account">'+esc(initials())+'</a>':'<a class="btn sm" href="#/login">Log in</a>')+'</div></div></header>'+inner+
-'<footer><div class="wrap row" style="flex-wrap:wrap;align-items:flex-start"><div>'+brand.replace('color:var(--g)','')+'<div style="margin-top:8px">MYFU Food and Beverage Stall<br>'+esc(S.content.address||'City of Calamba, Laguna')+'</div></div><div style="max-width:320px">'+esc(S.content.tagline||'')+'<div style="margin-top:10px"><a href="https://www.facebook.com/share/1EWzHFacUz/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" style="font-weight:600">Follow MYFU Café on Facebook ↗</a><br><a href="#/policy">How ordering works</a> · <a href="#/privacy">Privacy Policy</a> · <a href="#/terms">Terms &amp; Conditions</a> · <a href="#/install">Get the app</a> <a href="#" data-dark style="margin-left:12px">'+(isDark()?'Light mode':'Dark mode')+'</a></div></div></div></footer>'+
+'<footer><div class="wrap row" style="flex-wrap:wrap;align-items:flex-start"><div>'+brand.replace('color:var(--g)','')+'<div style="margin-top:8px">MYFU Food and Beverage Stall<br>'+esc(S.content.address||'City of Calamba, Laguna')+'</div></div><div style="max-width:320px">'+esc(S.content.tagline||'')+'<div style="margin-top:10px"><a href="https://www.facebook.com/share/1EWzHFacUz/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" style="font-weight:600">Follow MYFU Café on Facebook ↗</a><br><a href="#/policy">How ordering works</a> · <a href="#/privacy">Privacy Policy</a> · <a href="#/terms">Terms &amp; Conditions</a> · <a href="#/install">Get the app</a></div></div></div></footer>'+
 (cartN()&&route!=='#/cart'?'<div class="cbar show"><a class="btn gold" style="width:100%" href="#/cart">View cart · '+cartN()+' item'+(cartN()>1?'s':'')+' · '+peso(cartT())+'</a></div>':'');
 }
 const openBadge=()=>S.store.accepting_orders?'<span class="tag ok">Open for online orders</span>':'<span class="tag bad">Not taking online orders right now</span>';
@@ -873,8 +873,14 @@ async function mine(){const box=$('#mine');try{const l=await call(sb.from('order
 new MutationObserver(()=>document.querySelectorAll('.tag').forEach(t=>{const h=hz(t.textContent);if(h!==t.textContent)t.textContent=h})).observe($('#app'),{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',()=>render());
 addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-dark]');if(!t)return;e.preventDefault();setDark(!isDark());render()});
-load().then(()=>render()).finally(()=>{const sp=document.getElementById('splash');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),400);try{sessionStorage.setItem('myfu_splash','1')}catch(e){}}});
-setTimeout(()=>{const sp=document.getElementById('splash');if(sp)sp.remove()},8000);
+(function(){const sp=document.getElementById('splash');const MIN=8500,t0=performance.now(),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let loaded=false,gone=false;
+const st=document.getElementById('spst'),say=t=>{if(st)st.textContent=t};
+const finish=()=>{if(gone||!sp)return;gone=true;sp.classList.add('out');setTimeout(()=>sp.remove(),400);try{sessionStorage.setItem('myfu_splash','1')}catch(e){}};
+const check=()=>{if(!sp||gone)return;const wait=calm?0:Math.max(0,MIN-(performance.now()-t0));if(!loaded){if(performance.now()-t0>MIN)say('Still loading. This is taking longer than usual…');return}
+say('Ready. Welcome to MYFU Café.');if(wait<=0)finish()};
+const iv=setInterval(()=>{check();if(gone)clearInterval(iv)},250);
+if(sp){const k=document.getElementById('spskip');if(k)k.onclick=finish;setTimeout(finish,30000)}
+load().then(()=>render()).catch(()=>{}).finally(()=>{loaded=true;check()})})();
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})});
 </script>
 <script src="/portal.js"></script>

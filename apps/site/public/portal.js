@@ -83,8 +83,26 @@ function supportNote(){const c=S.content||{},o=c.support_open,cl=c.support_close
 const fab=document.createElement('button');fab.className='btn';fab.textContent='Chat with MYFU';fab.style.display='none';
 fab.style.cssText='position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.2)';document.body.appendChild(fab);
 let timer;
-const sync=()=>{const page=location.hash.split('/')[1]||'';const staff=S.profile&&S.profile.active&&S.profile.role!=='customer';fab.style.display=(!!staff||['kiosk','staff','stafflogin','login'].includes(page))?'none':''};
-setInterval(sync,800);
+const PK='myfu_support_prefs',DEF={show:true,auto:true,scroll:true,checkout:true,payment:true,restore:6};
+const prefs=()=>{try{return Object.assign({},DEF,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){return Object.assign({},DEF)}};
+const savePrefs=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
+let lastScroll=0;addEventListener('scroll',()=>{lastScroll=Date.now()},{passive:true});
+fab.style.transition='opacity .25s ease,transform .25s ease';
+const sync=()=>{const page=location.hash.split('/')[1]||'';const staff=S.profile&&S.profile.active&&S.profile.role!=='customer';
+ if(staff||['kiosk','staff','stafflogin','login'].includes(page)){fab.style.display='none';return}
+ const P=prefs();let hide=!P.show;
+ if(!hide&&P.auto){
+  if(P.scroll&&Date.now()-lastScroll<P.restore*1000)hide=true;
+  if(P.checkout&&page==='cart')hide=true;
+  if(P.payment&&page==='track')hide=true;
+  if(document.querySelector('.modal'))hide=true;
+ }
+ fab.style.display=hide?'none':'';
+ if(page==='account'&&!document.getElementById('sprefs')){const mine=document.getElementById('mine');if(mine)mine.insertAdjacentHTML('afterend',prefsCard(P))}};
+const prefsCard=P=>'<div class="card" id="sprefs" style="padding:18px 20px;margin-top:22px"><h3 style="font-size:26px">Customer support</h3><p class="sub">Need help? Chat with us any time, even if the floating button is hidden.</p><p><button class="btn" id="sp-open" type="button">Chat with support</button></p><h4 style="margin:14px 0 6px">Support button</h4>'+[['show','Show the floating support button'],['auto','Hide it automatically when it gets in the way'],['scroll','Hide while I scroll'],['checkout','Hide during checkout'],['payment','Hide while a payment is being processed']].map(x=>'<label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:500"><input type="checkbox" data-sp="'+x[0]+'" style="width:auto;min-height:0"'+(P[x[0]]?' checked':'')+'> '+x[1]+'</label>').join('')+'<label for="sp-rs" style="margin-top:8px">Bring it back after (seconds without scrolling)</label><select id="sp-rs">'+[3,6,10,20,30].map(n=>'<option value="'+n+'"'+(P.restore===n?' selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+addEventListener('change',e=>{const t=e.target;if(!t||!t.closest)return;const c=t.closest('[data-sp]'),r=t.closest('#sp-rs');if(!c&&!r)return;const P=prefs();if(c)P[c.dataset.sp]=c.checked;if(r)P.restore=+r.value||6;savePrefs(P);sync()});
+addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#sp-open'))fab.onclick()});
+setInterval(sync,500);
 fab.onclick=async()=>{
  if(!(S.profile&&S.profile.active&&S.profile.role==='customer'))return guestChat();
  const m=document.createElement('div');m.className='modal';
