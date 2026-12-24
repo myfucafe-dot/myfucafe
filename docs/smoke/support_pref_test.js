@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:900,height:700}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route('**/api/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
+await p.goto('http://127.0.0.1:8123/index.html#/menu');await p.waitForTimeout(1500);
+const vis=()=>p.evaluate(()=>{const f=[...document.querySelectorAll('button')].find(x=>x.textContent==='Chat with MYFU');return !!f&&f.style.display!=='none'});
+console.log('menu: visible',await vis());
+await p.evaluate(()=>{document.body.style.minHeight='3000px';window.scrollTo(0,300)});await p.waitForTimeout(700);console.log('while scrolling: visible',await vis(),'(expect false)');
+await p.waitForTimeout(7000);console.log('after 7s idle: visible',await vis(),'(expect true)');
+await p.evaluate(()=>location.hash='#/cart');await p.waitForTimeout(900);console.log('cart/checkout: visible',await vis(),'(expect false)');
+await p.evaluate(()=>{location.hash='#/menu';localStorage.setItem('myfu_support_prefs',JSON.stringify({show:false}))});await p.waitForTimeout(900);console.log('show=false: visible',await vis(),'(expect false)');
+await p.evaluate(()=>{localStorage.setItem('myfu_support_prefs',JSON.stringify({show:true,auto:false}));window.scrollTo(0,0)});await p.waitForTimeout(800);await p.evaluate(()=>location.hash='#/cart');await p.waitForTimeout(900);console.log('auto off on cart: visible',await vis(),'(expect true)');
+console.log('errors',errs.length?errs:'none');await b.close()})();
