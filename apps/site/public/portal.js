@@ -47,7 +47,7 @@ V.support=async box=>{
   $('#bk').onclick=list;
   const up=(s,a,msg)=>async()=>{try{await call(sb.rpc('support_update',{p_conv:c.id,p_status:s,p_assignee:a}));toast(msg);if(s)list()}catch(x){toast(x.message)}};
   $('#am').onclick=up(null,me(),'Assigned to you');$('#rs').onclick=up('resolved',null,'Resolved');
-  const draw=await stream($('#ml'),async()=>(await call(sb.from('support_messages').select('*').eq('conversation_id',c.id).order('id').limit(300))).map(m=>bubble(m,(n[m.sender_id]||{}).full_name||(m.from_staff?'Staff':'Customer'),m.from_staff)).join(''));
+  const draw=await stream($('#ml'),async()=>(await call(sb.from('support_messages').select('*').eq('conversation_id',c.id).order('id').limit(300))).map(m=>bubble(m,(m.is_ai?'AI assistant':((n[m.sender_id]||{}).full_name||(m.from_staff?'Staff':'Customer'))),m.from_staff)).join(''));
   if(!done)onSend(async t=>{await call(sb.rpc('support_send',{p_conv:c.id,p_body:t,p_internal:$('#in').checked}));await draw()})}
  await list();
 };
@@ -83,6 +83,7 @@ function supportNote(){const c=S.content||{},o=c.support_open,cl=c.support_close
 const fab=document.createElement('button');fab.className='btn';fab.textContent='Chat with MYFU';fab.style.display='none';
 fab.style.cssText='position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.2)';document.body.appendChild(fab);
 let timer;
+const askAI=tok=>{try{sb.functions.invoke('support-ai',{body:tok?{token:tok}:{}}).catch(()=>{})}catch(e){}};
 const PK='myfu_support_prefs',DEF={show:true,auto:true,scroll:true,checkout:true,payment:true,restore:6};
 const prefs=()=>{try{return Object.assign({},DEF,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){return Object.assign({},DEF)}};
 const savePrefs=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
@@ -113,9 +114,9 @@ fab.onclick=async()=>{
  const draw=async()=>{if(!m.isConnected)return clearInterval(timer);const c=await call(sb.from('support_conversations').select('*').order('created_at',{ascending:false}).limit(1));
   const ms=c[0]?await call(sb.from('support_messages').select('*').eq('conversation_id',c[0].id).order('id').limit(300)):[];
   id=c[0]&&['open','pending'].includes(c[0].status)?c[0].id:null;
-  const h=ms.map(x=>bubble(x,x.from_staff?'MYFU team':'You',!x.from_staff)).join('')+(c[0]&&!id?'<p style="color:var(--mute)">This chat was resolved. Send a message to start a new one.</p>':'');
+  const h=ms.map(x=>bubble(x,x.from_staff?(x.is_ai?'MYFU assistant (AI)':'MYFU team'):'You',!x.from_staff)).join('')+(c[0]&&!id?'<p style="color:var(--mute)">This chat was resolved. Send a message to start a new one.</p>':'');
   if(h!==last){last=h;$('#ml',m).innerHTML=h;$('#ml',m).scrollTop=1e9}};
- onSend(async t=>{await call(sb.rpc('support_send',{p_conv:id,p_body:t,p_internal:false}));await draw()});
+ onSend(async t=>{await call(sb.rpc('support_send',{p_conv:id,p_body:t,p_internal:false}));await draw();askAI(null);setTimeout(()=>draw().catch(()=>{}),4000)});
  try{await draw()}catch(x){toast(x.message)}timer=setInterval(()=>draw().catch(()=>{}),5000);
 };
 
@@ -129,9 +130,9 @@ function guestChat(){
  const draw=async()=>{if(!m.isConnected)return clearInterval(t2);if(!tok)return;const j=await call(sb.rpc('guest_chat_read',{p_token:tok}));
   if(!j){try{localStorage.removeItem(K)}catch(e){}tok=null;return}
   done=['resolved','closed'].includes(j.status);
-  const h=j.messages.map(x=>bubble(x,x.from_staff?'MYFU team':'You',!x.from_staff)).join('')+(done?'<p style="color:var(--mute)">This chat was resolved. Send a message to start a new one.</p>':'');
+  const h=j.messages.map(x=>bubble(x,x.from_staff?(x.is_ai?'MYFU assistant (AI)':'MYFU team'):'You',!x.from_staff)).join('')+(done?'<p style="color:var(--mute)">This chat was resolved. Send a message to start a new one.</p>':'');
   if(h!==last){last=h;$('#ml',m).innerHTML=h;$('#ml',m).scrollTop=1e9}};
- onSend(async t=>{const name=($('#gn',m)||{}).value||nm;const r=await call(sb.rpc('guest_chat_send',{p_token:done?null:tok,p_name:name,p_body:t}));tok=r;nm=name;try{localStorage.setItem(K,JSON.stringify({t:tok,n:nm}))}catch(e){}const g=$('#gn',m);if(g)g.closest('label').remove();done=false;await draw()});
+ onSend(async t=>{const name=($('#gn',m)||{}).value||nm;const r=await call(sb.rpc('guest_chat_send',{p_token:done?null:tok,p_name:name,p_body:t}));tok=r;nm=name;try{localStorage.setItem(K,JSON.stringify({t:tok,n:nm}))}catch(e){}const g=$('#gn',m);if(g)g.closest('label').remove();done=false;await draw();askAI(tok);setTimeout(()=>draw().catch(()=>{}),4000)});
  draw().catch(()=>{});t2=setInterval(()=>draw().catch(()=>{}),5000);
 }
 })();

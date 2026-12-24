@@ -1,0 +1,4 @@
+-- Applied via Supabase MCP as "support_ai_flag". Comment-only record.
+--  * support_messages.is_ai boolean (only service_role may set it: trigger support_guard_ai)
+--  * guest_chat_read now returns is_ai
+--  * service_role grants for the support-ai edge function

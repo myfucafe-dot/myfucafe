@@ -105,3 +105,9 @@
 - `staff_ip_ok` now exempts co_owner so an IP policy cannot lock them out.
 - Staff footer is a compact bar pinned to the bottom; phone-safe.
 - Glass + bubble visual layer across website, staff screens, modals (translucent, blurred, floating soft bubbles, bouncy hover; respects dark mode and reduced motion).
+
+## 2026-12-24 — Receipt, intro, support button, AI support
+- Receipt in sales-invoice layout; Tax/BIR fields in Settings (no invented numbers).
+- 8.5 s branded intro with Skip, once per session, honest status text.
+- Customer support button auto-hide settings; "Chat with support" in My account.
+- AI customer support: edge function `support-ai`, `support_messages.is_ai`, Owner toggle. Needs ANTHROPIC_API_KEY (Owner adds it in Supabase Secrets).
