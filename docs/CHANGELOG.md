@@ -113,3 +113,5 @@
 - AI customer support: edge function `support-ai`, `support_messages.is_ai`, Owner toggle. Needs ANTHROPIC_API_KEY (Owner adds it in Supabase Secrets).
 
 - Seasonal themes: Owner-approved, date-scheduled (Asia/Manila), banner and colours on the customer site only.
+
+- AI advertising (drafts, approval, honest status). Needs ANTHROPIC_API_KEY. No Facebook publishing.

@@ -1,0 +1,3 @@
+-- Applied via Supabase MCP as "ai_advertising". Comment-only record.
+--  * ads_settings, ad_drafts, ai_activity (RLS: owner/admin/manager read; writes only via RPC or service role)
+--  * save_ads_settings (owner), review_ad_draft (owner, manager)

@@ -1,0 +1,88 @@
+// MYFU ads-ai: Owner-only. Drafts promotional captions from the REAL product catalog.
+// Reads the Anthropic key from the Supabase secret ANTHROPIC_API_KEY (never in code).
+// It never publishes: Facebook is not connected, so approved drafts stay approved.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const MODEL = "claude-haiku-5-5";
+const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, apikey, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
+const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "content-type": "application/json" } });
+const BANNED = /(discount|% ?off|\boff\b|free|\bsale\b|promo|buy ?1|bogo|best in|#1|number one|cure|healthy|guarantee|limited stock|giveaway)/i;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return out({ error: "POST only" }, 405);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const u = jwt ? await db.auth.getUser(jwt) : null;
+  if (!u || u.error || !u.data.user) return out({ error: "not allowed" }, 401);
+  const { data: me } = await db.from("profiles").select("role,active").eq("id", u.data.user.id).maybeSingle();
+  if (!me || !me.active || !["owner", "co_owner"].includes(me.role)) return out({ error: "not allowed" }, 403);
+
+  let body: any = {}; try { body = await req.json() } catch (_) {}
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  const { data: cfg } = await db.from("ads_settings").select("*").eq("id", 1).maybeSingle();
+  const log = (kind: string, ok: boolean, detail: string) => db.from("ai_activity").insert({ kind, ok, detail: detail.slice(0, 500) });
+
+  if (body.action === "status") {
+    const [{ data: acts }, { data: ds }] = await Promise.all([
+      db.from("ai_activity").select("at,kind,ok,detail").order("id", { ascending: false }).limit(20),
+      db.from("ad_drafts").select("status"),
+    ]);
+    const c: Record<string, number> = {}; (ds || []).forEach((d: any) => c[d.status] = (c[d.status] || 0) + 1);
+    const lastOk = (acts || []).find((a: any) => a.ok && a.kind === "generate");
+    const lastErr = (acts || []).find((a: any) => !a.ok);
+    const lastRun = (acts || []).find((a: any) => a.kind === "generate");
+    const ready = !!key && !!cfg?.enabled && !cfg?.paused && !cfg?.emergency_stop;
+    return out({
+      key_present: !!key, enabled: !!cfg?.enabled, paused: !!cfg?.paused, emergency_stop: !!cfg?.emergency_stop, mode: cfg?.mode,
+      active: ready && !!lastRun && lastRun.ok,
+      state: !key ? "blocked: ANTHROPIC_API_KEY is not set" : cfg?.emergency_stop ? "emergency stop" : cfg?.paused ? "paused" : !cfg?.enabled ? "off" : lastRun ? (lastRun.ok ? "ready, last run succeeded" : "last run failed") : "ready, has not run yet",
+      last_success: lastOk?.at || null, last_error: lastErr ? `${lastErr.at}: ${lastErr.detail}` : null,
+      next_run: null, scheduler: "not configured (drafts are generated when the Owner presses Generate)",
+      counts: c, facebook: { connected: false, note: "No Meta Page access token. Nothing can be published." }, activity: acts || [],
+    });
+  }
+
+  if (body.action !== "generate") return out({ error: "unknown action" }, 400);
+  if (cfg?.emergency_stop) return out({ status: "stopped", reason: "Emergency stop is on" });
+  if (cfg?.paused) return out({ status: "paused" });
+  if (!cfg?.enabled) return out({ status: "off", reason: "AI advertising is switched off" });
+  if (!key) { await log("generate", false, "ANTHROPIC_API_KEY is not set"); return out({ status: "blocked", reason: "ANTHROPIC_API_KEY is not set in Supabase Secrets" }); }
+
+  const [{ data: prods }, { data: recent }] = await Promise.all([
+    db.from("products").select("id,code,name,price,track_stock,stock_qty,image").eq("active", true).gt("price", 0).limit(150),
+    db.from("ad_drafts").select("product_id").in("status", ["draft", "approved", "published"]).gte("created_at", new Date(Date.now() - 14 * 864e5).toISOString()),
+  ]);
+  const used = new Set((recent || []).map((r: any) => r.product_id));
+  const pool = (prods || []).filter((p: any) => !(p.track_stock && p.stock_qty <= 0) && !used.has(p.id));
+  if (!pool.length) { await log("generate", true, "No eligible products (all have recent drafts or are out of stock)"); return out({ status: "none", reason: "No eligible products right now" }); }
+  const pick = pool.sort(() => Math.random() - .5).slice(0, 3);
+  const byCode = new Map(pick.map((p: any) => [p.code, p]));
+  const list = pick.map((p: any) => `${p.code} | ${p.name} | PHP ${Number(p.price).toFixed(2)}`).join("\n");
+
+  const system = `You write short social-media captions for MYFU Café (Calamba, Laguna). Output ONLY a JSON array, one object per product: {"code":"","title":"","caption":"","cta":""}.
+Rules: use only the products given; use the exact product name; if you mention the price it must be exactly the given price; no discounts, promos, free items, health claims, superlatives or invented facts; no hashtags spam (max 3); caption max 280 characters; cta max 60 characters (e.g. "Order online at MYFU Café"). Style: ${cfg?.caption_style || "friendly"}. Objective: ${cfg?.objective || "make people want to visit or order"}. English or light Taglish.`;
+  let text = "";
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: MODEL, max_tokens: 900, system, messages: [{ role: "user", content: "Products:\n" + list }] }) });
+    if (!r.ok) { const t = (await r.text()).slice(0, 200); await log("generate", false, `AI provider returned ${r.status}: ${t}`); return out({ status: "error", reason: `AI provider returned ${r.status}` }); }
+    const j = await r.json(); text = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n");
+  } catch (e) { await log("generate", false, "AI provider unreachable"); return out({ status: "error", reason: "AI provider unreachable" }); }
+
+  let arr: any[] = []; try { const m = text.match(/\[[\s\S]*\]/); arr = m ? JSON.parse(m[0]) : [] } catch (_) {}
+  const rows: any[] = []; const rejected: string[] = [];
+  for (const a of arr) {
+    const p: any = byCode.get(String(a?.code)); const cap = String(a?.caption || "").trim(), cta = String(a?.cta || "").trim(), title = String(a?.title || "").trim();
+    if (!p || !cap || cap.length > 400) { rejected.push("unknown product or bad length"); continue; }
+    if (BANNED.test(cap + " " + title + " " + cta)) { rejected.push(`${p.name}: banned claim wording`); continue; }
+    const prices = [...cap.matchAll(/(?:₱|PHP|Php|P)\s?(\d[\d,]*(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, "")));
+    if (prices.some((n) => Math.abs(n - Number(p.price)) > 0.001)) { rejected.push(`${p.name}: wrong price in caption`); continue; }
+    rows.push({ product_id: p.id, product_name: p.name, title: title.slice(0, 120), caption: cap.slice(0, 1000), cta: cta.slice(0, 120), status: "draft", source: "ai", model: MODEL });
+  }
+  if (!rows.length) { await log("generate", false, "No valid drafts. " + rejected.join("; ")); return out({ status: "error", reason: "The AI output failed the product/price checks", rejected }); }
+  const ins = await db.from("ad_drafts").insert(rows);
+  if (ins.error) { await log("generate", false, "save failed: " + ins.error.message); return out({ status: "error", reason: "could not save drafts" }); }
+  await log("generate", true, `${rows.length} draft(s) saved` + (rejected.length ? `; ${rejected.length} rejected by checks` : ""));
+  return out({ status: "ok", created: rows.length, rejected });
+});

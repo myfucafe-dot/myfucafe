@@ -1,7 +1,7 @@
 // MYFU CAFE - serves the static site and proxies /api/* to Supabase
 // so the browser never sees the Supabase project URL.
 // Set once:  npx wrangler secret put SUPABASE_URL   (value: https://<ref>.supabase.co)
-const ALLOW = ['/rest/v1/', '/auth/v1/', '/functions/v1/staff-admin', '/functions/v1/create-payment', '/functions/v1/verify-payment', '/functions/v1/support-ai'];
+const ALLOW = ['/rest/v1/', '/auth/v1/', '/functions/v1/staff-admin', '/functions/v1/create-payment', '/functions/v1/verify-payment', '/functions/v1/support-ai', '/functions/v1/ads-ai'];
 const PASS = ['apikey','authorization','content-type','prefer','accept','accept-profile','content-profile','range','x-client-info'];
 
 // Security headers for every page and asset. 'unsafe-inline' is still needed for scripts because the
@@ -26,7 +26,7 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       const path = url.pathname.slice(4);
       // The payment link function only accepts POST; the webhook is never exposed here (PayMongo calls Supabase directly).
-      if ((path.startsWith('/functions/v1/create-payment') || path.startsWith('/functions/v1/verify-payment') || path.startsWith('/functions/v1/support-ai')) && req.method !== 'POST') {
+      if ((path.startsWith('/functions/v1/create-payment') || path.startsWith('/functions/v1/verify-payment') || path.startsWith('/functions/v1/support-ai') || path.startsWith('/functions/v1/ads-ai')) && req.method !== 'POST') {
         return secure(new Response('Not found', { status: 404 }));
       }
       if (!ALLOW.some(p => path.startsWith(p)) || !env.SUPABASE_URL) {
