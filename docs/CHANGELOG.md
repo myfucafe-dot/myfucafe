@@ -111,3 +111,5 @@
 - 8.5 s branded intro with Skip, once per session, honest status text.
 - Customer support button auto-hide settings; "Chat with support" in My account.
 - AI customer support: edge function `support-ai`, `support_messages.is_ai`, Owner toggle. Needs ANTHROPIC_API_KEY (Owner adds it in Supabase Secrets).
+
+- Seasonal themes: Owner-approved, date-scheduled (Asia/Manila), banner and colours on the customer site only.

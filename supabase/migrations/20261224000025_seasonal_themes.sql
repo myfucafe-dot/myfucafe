@@ -1,0 +1,4 @@
+-- Applied via Supabase MCP as "seasonal_themes" and "seasonal_themes_grant". Comment-only record.
+--  * table seasonal_themes (RLS: only owner can read; no direct writes)
+--  * current_theme() public RPC, save_theme/delete_theme/set_theme_override owner-only RPCs
+--  * 7 preset themes inserted with active=false (not approved)
