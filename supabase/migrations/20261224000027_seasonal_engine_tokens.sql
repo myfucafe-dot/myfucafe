@@ -1,0 +1,4 @@
+-- Applied via Supabase MCP as "seasonal_engine_tokens". Comment-only record.
+--  * seasonal_themes.anims / .style (jsonb), theme_json_ok() validator
+--  * save_theme now takes p_anims and p_style; current_theme returns them
+--  * preset themes get default animation switches (still not approved)

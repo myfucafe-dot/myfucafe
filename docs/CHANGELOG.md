@@ -115,3 +115,5 @@
 - Seasonal themes: Owner-approved, date-scheduled (Asia/Manila), banner and colours on the customer site only.
 
 - AI advertising (drafts, approval, honest status). Needs ANTHROPIC_API_KEY. No Facebook publishing.
+
+- Seasonal UI engine (`seasons.js`): theme tokens across customer and staff screens, 10 individually switchable real animations, live switching, reduced-motion safe.
