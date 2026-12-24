@@ -15,7 +15,7 @@ V.ads=async box=>{
   const c=(st&&st.counts)||{};
   $('#adst').innerHTML='<div class="card" style="padding:18px 20px"><div class="row" style="gap:10px;flex-wrap:wrap"><h3 style="font-size:24px">AI status</h3>'+(st?(st.active?tag('ok','AI active'):tag('warn','AI not active')):tag('bad','Status unavailable'))+'</div><dl class="sbdl" style="display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:10px 0 0">'+
   '<dt>State</dt><dd>'+esc(st?st.state:'Could not reach the AI service')+'</dd>'+
-  '<dt>AI key</dt><dd>'+(st?(st.key_present?'Connected (key present, not tested until the first run)':'Not set. Add ANTHROPIC_API_KEY in Supabase → Edge Functions → Secrets.'):'—')+'</dd>'+
+  '<dt>AI key</dt><dd>'+(st?(st.key_present?'Connected ('+esc(st.provider||'AI')+' key present, not tested until the first run)':'Not set. Add GEMINI_API_KEY (free) or ANTHROPIC_API_KEY in Supabase → Edge Functions → Secrets.'):'—')+'</dd>'+
   '<dt>Last success</dt><dd>'+tm(st&&st.last_success)+'</dd>'+
   '<dt>Next run</dt><dd>'+(st?esc(st.scheduler):'—')+'</dd>'+
   '<dt>Drafts / approved</dt><dd>'+(c.draft||0)+' waiting for review · '+(c.approved||0)+' approved · '+(c.rejected||0)+' rejected</dd>'+

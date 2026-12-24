@@ -1,10 +1,30 @@
 // MYFU ads-ai: Owner-only. Drafts promotional captions from the REAL product catalog.
-// Reads the Anthropic key from the Supabase secret ANTHROPIC_API_KEY (never in code).
+// Reads the AI key from Supabase secrets (GEMINI_API_KEY or ANTHROPIC_API_KEY), never in code.
 // Ads are shown ONLY on the MYFU website (Home and Promotions pages). Nothing is posted to Facebook or anywhere else.
 // Manual mode: drafts wait for the Owner/Manager. Full automation: drafts go live on the website at once, for a few days.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = "claude-haiku-5-5";
+
+// AI provider: GEMINI_API_KEY (free tier available) is used if set, otherwise ANTHROPIC_API_KEY. Keys live only in Supabase Secrets.
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
+const aiKey = () => Deno.env.get("GEMINI_API_KEY") || Deno.env.get("ANTHROPIC_API_KEY");
+const aiName = () => Deno.env.get("GEMINI_API_KEY") ? "Gemini" : "Anthropic";
+async function askAI(system: string, msgs: { role: string; content: string }[], maxTokens: number): Promise<{ ok: boolean; status?: number; text: string; detail?: string }> {
+  if (Deno.env.get("GEMINI_API_KEY")) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+      method: "POST", headers: { "x-goog-api-key": Deno.env.get("GEMINI_API_KEY")!, "content-type": "application/json" },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })), generationConfig: { maxOutputTokens: Math.max(maxTokens * 4, 1500), temperature: 0.4 } }) });
+    if (!r.ok) return { ok: false, status: r.status, text: "", detail: (await r.text()).slice(0, 200) };
+    const j = await r.json();
+    return { ok: true, text: ((j.candidates?.[0]?.content?.parts) || []).map((p: any) => p.text || "").join("\n").trim() };
+  }
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: msgs }) });
+  if (!r.ok) return { ok: false, status: r.status, text: "", detail: (await r.text()).slice(0, 200) };
+  const j = await r.json();
+  return { ok: true, text: (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim() };
+}
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, apikey, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "content-type": "application/json" } });
 const BANNED = /(discount|% ?off|\boff\b|free|\bsale\b|promo|buy ?1|bogo|best in|#1|number one|cure|healthy|guarantee|limited stock|giveaway)/i;
@@ -20,7 +40,7 @@ Deno.serve(async (req) => {
   if (!me || !me.active || !["owner", "co_owner"].includes(me.role)) return out({ error: "not allowed" }, 403);
 
   let body: any = {}; try { body = await req.json() } catch (_) {}
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  const key = aiKey();
   const { data: cfg } = await db.from("ads_settings").select("*").eq("id", 1).maybeSingle();
   const log = (kind: string, ok: boolean, detail: string) => db.from("ai_activity").insert({ kind, ok, detail: detail.slice(0, 500) });
 
@@ -35,9 +55,9 @@ Deno.serve(async (req) => {
     const lastRun = (acts || []).find((a: any) => a.kind === "generate");
     const ready = !!key && !!cfg?.enabled && !cfg?.paused && !cfg?.emergency_stop;
     return out({
-      key_present: !!key, enabled: !!cfg?.enabled, paused: !!cfg?.paused, emergency_stop: !!cfg?.emergency_stop, mode: cfg?.mode,
+      key_present: !!key, provider: key ? aiName() : null, enabled: !!cfg?.enabled, paused: !!cfg?.paused, emergency_stop: !!cfg?.emergency_stop, mode: cfg?.mode,
       active: ready && !!lastRun && lastRun.ok,
-      state: !key ? "blocked: ANTHROPIC_API_KEY is not set" : cfg?.emergency_stop ? "emergency stop" : cfg?.paused ? "paused" : !cfg?.enabled ? "off" : lastRun ? (lastRun.ok ? "ready, last run succeeded" : "last run failed") : "ready, has not run yet",
+      state: !key ? "blocked: no AI key set (GEMINI_API_KEY or ANTHROPIC_API_KEY)" : cfg?.emergency_stop ? "emergency stop" : cfg?.paused ? "paused" : !cfg?.enabled ? "off" : lastRun ? (lastRun.ok ? "ready, last run succeeded" : "last run failed") : "ready, has not run yet",
       last_success: lastOk?.at || null, last_error: lastErr ? `${lastErr.at}: ${lastErr.detail}` : null,
       next_run: null, scheduler: "Drafts are made when the Owner presses Generate. There is no automatic timer yet.",
       counts: c, website: { note: "Live ads appear on the website Home and Promotions pages until their end date." }, activity: acts || [],
@@ -48,7 +68,7 @@ Deno.serve(async (req) => {
   if (cfg?.emergency_stop) return out({ status: "stopped", reason: "Emergency stop is on" });
   if (cfg?.paused) return out({ status: "paused" });
   if (!cfg?.enabled) return out({ status: "off", reason: "AI advertising is switched off" });
-  if (!key) { await log("generate", false, "ANTHROPIC_API_KEY is not set"); return out({ status: "blocked", reason: "ANTHROPIC_API_KEY is not set in Supabase Secrets" }); }
+  if (!key) { await log("generate", false, "No AI key is set"); return out({ status: "blocked", reason: "No AI key is set in Supabase Secrets (GEMINI_API_KEY or ANTHROPIC_API_KEY)" }); }
 
   const [{ data: prods }, { data: recent }] = await Promise.all([
     db.from("products").select("id,code,name,price,track_stock,stock_qty,image").eq("active", true).gt("price", 0).limit(150),
@@ -65,10 +85,9 @@ Deno.serve(async (req) => {
 Rules: use only the products given; use the exact product name; if you mention the price it must be exactly the given price; no discounts, promos, free items, health claims, superlatives or invented facts; no hashtags spam (max 3); caption max 280 characters; cta max 60 characters (e.g. "Order online at MYFU Café"). Style: ${cfg?.caption_style || "friendly"}. Objective: ${cfg?.objective || "make people want to visit or order"}. English or light Taglish.`;
   let text = "";
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 900, system, messages: [{ role: "user", content: "Products:\n" + list }] }) });
-    if (!r.ok) { const t = (await r.text()).slice(0, 200); await log("generate", false, `AI provider returned ${r.status}: ${t}`); return out({ status: "error", reason: `AI provider returned ${r.status}` }); }
-    const j = await r.json(); text = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n");
+    const r = await askAI(system, [{ role: "user", content: "Products:\n" + list }], 900);
+    if (!r.ok) { await log("generate", false, `AI provider returned ${r.status}: ${r.detail}`); return out({ status: "error", reason: `AI provider returned ${r.status}` }); }
+    text = r.text;
   } catch (e) { await log("generate", false, "AI provider unreachable"); return out({ status: "error", reason: "AI provider unreachable" }); }
 
   let arr: any[] = []; try { const m = text.match(/\[[\s\S]*\]/); arr = m ? JSON.parse(m[0]) : [] } catch (_) {}
@@ -82,7 +101,7 @@ Rules: use only the products given; use the exact product name; if you mention t
     const auto = cfg?.mode === "auto";
     const days = cfg?.frequency === "daily" ? 2 : cfg?.frequency === "monthly" ? 14 : 7;
     const ends = new Date(Date.now() + 8 * 3600 * 1000 + days * 864e5).toISOString().slice(0, 10);
-    rows.push({ product_id: p.id, product_name: p.name, title: title.slice(0, 120), caption: cap.slice(0, 1000), cta: cta.slice(0, 120), status: auto ? "published" : "draft", published_at: auto ? new Date().toISOString() : null, ends_on: auto ? ends : null, source: "ai", model: MODEL });
+    rows.push({ product_id: p.id, product_name: p.name, title: title.slice(0, 120), caption: cap.slice(0, 1000), cta: cta.slice(0, 120), status: auto ? "published" : "draft", published_at: auto ? new Date().toISOString() : null, ends_on: auto ? ends : null, source: "ai", model: aiName() === "Gemini" ? GEMINI_MODEL : MODEL });
   }
   if (!rows.length) { await log("generate", false, "No valid drafts. " + rejected.join("; ")); return out({ status: "error", reason: "The AI output failed the product/price checks", rejected }); }
   const ins = await db.from("ad_drafts").insert(rows);

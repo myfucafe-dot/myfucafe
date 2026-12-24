@@ -1,8 +1,28 @@
 // MYFU support-ai: answers customer/guest chat messages. Service role is used only server-side.
-// The Anthropic key is read from the Supabase secret ANTHROPIC_API_KEY (entered by the Owner, never in code).
+// The AI key is read from Supabase secrets (GEMINI_API_KEY or ANTHROPIC_API_KEY), entered by the Owner, never in code.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = "claude-haiku-5-5";
+
+// AI provider: GEMINI_API_KEY (free tier available) is used if set, otherwise ANTHROPIC_API_KEY. Keys live only in Supabase Secrets.
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
+const aiKey = () => Deno.env.get("GEMINI_API_KEY") || Deno.env.get("ANTHROPIC_API_KEY");
+const aiName = () => Deno.env.get("GEMINI_API_KEY") ? "Gemini" : "Anthropic";
+async function askAI(system: string, msgs: { role: string; content: string }[], maxTokens: number): Promise<{ ok: boolean; status?: number; text: string; detail?: string }> {
+  if (Deno.env.get("GEMINI_API_KEY")) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+      method: "POST", headers: { "x-goog-api-key": Deno.env.get("GEMINI_API_KEY")!, "content-type": "application/json" },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })), generationConfig: { maxOutputTokens: Math.max(maxTokens * 4, 1500), temperature: 0.4 } }) });
+    if (!r.ok) return { ok: false, status: r.status, text: "", detail: (await r.text()).slice(0, 200) };
+    const j = await r.json();
+    return { ok: true, text: ((j.candidates?.[0]?.content?.parts) || []).map((p: any) => p.text || "").join("\n").trim() };
+  }
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: msgs }) });
+  if (!r.ok) return { ok: false, status: r.status, text: "", detail: (await r.text()).slice(0, 200) };
+  const j = await r.json();
+  return { ok: true, text: (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim() };
+}
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, apikey, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "content-type": "application/json" } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,14 +31,14 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return out({ error: "POST only" }, 405);
   const url = Deno.env.get("SUPABASE_URL")!, svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  const key = aiKey();
   const db = createClient(url, svc, { auth: { persistSession: false } });
 
   // 1. Owner switch. Default on; "0" turns the AI off.
   const { data: sc } = await db.from("site_content").select("key,value").in("key", ["support_ai", "support_open", "support_close", "hours", "address", "support_welcome"]);
   const cfg: Record<string, string> = {}; (sc || []).forEach((r: any) => cfg[r.key] = r.value);
   if (cfg.support_ai === "0") return out({ status: "off", reason: "Turned off by the Owner" });
-  if (!key) return out({ status: "blocked", reason: "ANTHROPIC_API_KEY is not set in Supabase Secrets" });
+  if (!key) return out({ status: "blocked", reason: "No AI key is set in Supabase Secrets (GEMINI_API_KEY or ANTHROPIC_API_KEY)" });
 
   // 2. Find the conversation. The caller must own it (guest token, or signed-in customer).
   let body: any = {}; try { body = await req.json() } catch (_) {}
@@ -77,14 +97,9 @@ ${menu}`;
 
   let text = "";
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 400, system, messages: merged }),
-    });
-    if (!r.ok) { console.error("anthropic", r.status, (await r.text()).slice(0, 300)); return out({ status: "error", reason: `AI provider returned ${r.status}` }, 200); }
-    const j = await r.json();
-    text = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim();
+    const r = await askAI(system, merged, 400);
+    if (!r.ok) { console.error("ai", r.status, r.detail); return out({ status: "error", reason: `AI provider returned ${r.status}` }, 200); }
+    text = r.text;
   } catch (e) { console.error("anthropic fetch", String(e)); return out({ status: "error", reason: "AI provider unreachable" }, 200); }
   if (!text) return out({ status: "error", reason: "empty reply" });
 
