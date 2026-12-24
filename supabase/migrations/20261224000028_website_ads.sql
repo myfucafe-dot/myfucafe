@@ -1,0 +1,6 @@
+-- Applied directly in the database (website_ads). Comment-only copy for the record.
+-- ad_drafts: + published_at timestamptz, + ends_on date.
+-- publish_ad(p_id, p_days 1-30): owner/manager, draft must be approved, product must be active.
+-- unpublish_ad(p_id): back to approved.
+-- site_ads(): anon + authenticated; up to 6 live ads (ends_on >= today Manila, product active and in stock);
+--   returns [] when ads are disabled, paused or emergency-stopped.

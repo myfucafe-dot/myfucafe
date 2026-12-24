@@ -1,6 +1,7 @@
 // MYFU ads-ai: Owner-only. Drafts promotional captions from the REAL product catalog.
 // Reads the Anthropic key from the Supabase secret ANTHROPIC_API_KEY (never in code).
-// It never publishes: Facebook is not connected, so approved drafts stay approved.
+// Ads are shown ONLY on the MYFU website (Home and Promotions pages). Nothing is posted to Facebook or anywhere else.
+// Manual mode: drafts wait for the Owner/Manager. Full automation: drafts go live on the website at once, for a few days.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = "claude-haiku-5-5";
@@ -38,8 +39,8 @@ Deno.serve(async (req) => {
       active: ready && !!lastRun && lastRun.ok,
       state: !key ? "blocked: ANTHROPIC_API_KEY is not set" : cfg?.emergency_stop ? "emergency stop" : cfg?.paused ? "paused" : !cfg?.enabled ? "off" : lastRun ? (lastRun.ok ? "ready, last run succeeded" : "last run failed") : "ready, has not run yet",
       last_success: lastOk?.at || null, last_error: lastErr ? `${lastErr.at}: ${lastErr.detail}` : null,
-      next_run: null, scheduler: "not configured (drafts are generated when the Owner presses Generate)",
-      counts: c, facebook: { connected: false, note: "No Meta Page access token. Nothing can be published." }, activity: acts || [],
+      next_run: null, scheduler: "Drafts are made when the Owner presses Generate. There is no automatic timer yet.",
+      counts: c, website: { note: "Live ads appear on the website Home and Promotions pages until their end date." }, activity: acts || [],
     });
   }
 
@@ -60,7 +61,7 @@ Deno.serve(async (req) => {
   const byCode = new Map(pick.map((p: any) => [p.code, p]));
   const list = pick.map((p: any) => `${p.code} | ${p.name} | PHP ${Number(p.price).toFixed(2)}`).join("\n");
 
-  const system = `You write short social-media captions for MYFU Café (Calamba, Laguna). Output ONLY a JSON array, one object per product: {"code":"","title":"","caption":"","cta":""}.
+  const system = `You write short promotional captions shown on the MYFU Café website for MYFU Café (Calamba, Laguna). Output ONLY a JSON array, one object per product: {"code":"","title":"","caption":"","cta":""}.
 Rules: use only the products given; use the exact product name; if you mention the price it must be exactly the given price; no discounts, promos, free items, health claims, superlatives or invented facts; no hashtags spam (max 3); caption max 280 characters; cta max 60 characters (e.g. "Order online at MYFU Café"). Style: ${cfg?.caption_style || "friendly"}. Objective: ${cfg?.objective || "make people want to visit or order"}. English or light Taglish.`;
   let text = "";
   try {
@@ -78,11 +79,14 @@ Rules: use only the products given; use the exact product name; if you mention t
     if (BANNED.test(cap + " " + title + " " + cta)) { rejected.push(`${p.name}: banned claim wording`); continue; }
     const prices = [...cap.matchAll(/(?:₱|PHP|Php|P)\s?(\d[\d,]*(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, "")));
     if (prices.some((n) => Math.abs(n - Number(p.price)) > 0.001)) { rejected.push(`${p.name}: wrong price in caption`); continue; }
-    rows.push({ product_id: p.id, product_name: p.name, title: title.slice(0, 120), caption: cap.slice(0, 1000), cta: cta.slice(0, 120), status: "draft", source: "ai", model: MODEL });
+    const auto = cfg?.mode === "auto";
+    const days = cfg?.frequency === "daily" ? 2 : cfg?.frequency === "monthly" ? 14 : 7;
+    const ends = new Date(Date.now() + 8 * 3600 * 1000 + days * 864e5).toISOString().slice(0, 10);
+    rows.push({ product_id: p.id, product_name: p.name, title: title.slice(0, 120), caption: cap.slice(0, 1000), cta: cta.slice(0, 120), status: auto ? "published" : "draft", published_at: auto ? new Date().toISOString() : null, ends_on: auto ? ends : null, source: "ai", model: MODEL });
   }
   if (!rows.length) { await log("generate", false, "No valid drafts. " + rejected.join("; ")); return out({ status: "error", reason: "The AI output failed the product/price checks", rejected }); }
   const ins = await db.from("ad_drafts").insert(rows);
   if (ins.error) { await log("generate", false, "save failed: " + ins.error.message); return out({ status: "error", reason: "could not save drafts" }); }
-  await log("generate", true, `${rows.length} draft(s) saved` + (rejected.length ? `; ${rejected.length} rejected by checks` : ""));
+  await log("generate", true, `${rows.length} ${cfg?.mode === "auto" ? "ad(s) published on the website" : "draft(s) saved"}` + (rejected.length ? `; ${rejected.length} rejected by checks` : ""));
   return out({ status: "ok", created: rows.length, rejected });
 });

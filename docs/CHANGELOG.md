@@ -117,3 +117,8 @@
 - AI advertising (drafts, approval, honest status). Needs ANTHROPIC_API_KEY. No Facebook publishing.
 
 - Seasonal UI engine (`seasons.js`): theme tokens across customer and staff screens, 10 individually switchable real animations, live switching, reduced-motion safe.
+
+## 2026-12-24 (website ads, lag, install)
+- AI advertising now shows ON THE WEBSITE (Home and Promotions). Publish with an end date, take down any time, auto-hidden when expired, paused, stopped, or product off menu. Full automation publishes at once. No Facebook posting.
+- Lag: removed backdrop blur from cards and animated bubbles; slower sync poll.
+- Install app button now works (Install prompt, or clear steps when the browser offers none).
