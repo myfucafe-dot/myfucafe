@@ -14,13 +14,13 @@ async function askAI(system: string, msgs: { role: string; content: string }[], 
   if (Deno.env.get("GEMINI_API_KEY")) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
       method: "POST", headers: { "x-goog-api-key": Deno.env.get("GEMINI_API_KEY")!, "content-type": "application/json" },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })), generationConfig: { maxOutputTokens: Math.max(maxTokens * 4, 1500), temperature: 0.4 } }) });
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })), generationConfig: { maxOutputTokens: Math.max(maxTokens * 4, 1500), temperature: 0.4 } }), signal: AbortSignal.timeout(45000) });
     if (!r.ok) return { ok: false, status: r.status, text: "", detail: (await r.text()).slice(0, 200) };
     const j = await r.json();
     return { ok: true, text: ((j.candidates?.[0]?.content?.parts) || []).map((p: any) => p.text || "").join("\n").trim() };
   }
   const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: msgs }) });
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: msgs }), signal: AbortSignal.timeout(45000) });
   if (!r.ok) return { ok: false, status: r.status, text: "", detail: (await r.text()).slice(0, 200) };
   const j = await r.json();
   return { ok: true, text: (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim() };
@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
   if (!me || !me.active || !["owner", "co_owner"].includes(me.role)) return out({ error: "not allowed" }, 403);
 
   let body: any = {}; try { body = await req.json() } catch (_) {}
+  console.log("ads-ai action", body.action);
   const key = aiKey();
   const { data: cfg } = await db.from("ads_settings").select("*").eq("id", 1).maybeSingle();
   const log = (kind: string, ok: boolean, detail: string) => db.from("ai_activity").insert({ kind, ok, detail: detail.slice(0, 500) });
@@ -88,7 +89,7 @@ Rules: use only the products given; use the exact product name; if you mention t
     const r = await askAI(system, [{ role: "user", content: "Products:\n" + list }], 900);
     if (!r.ok) { await log("generate", false, `AI provider returned ${r.status}: ${r.detail}`); return out({ status: "error", reason: `AI provider returned ${r.status}` }); }
     text = r.text;
-  } catch (e) { await log("generate", false, "AI provider unreachable"); return out({ status: "error", reason: "AI provider unreachable" }); }
+  } catch (e) { const to = String(e).includes("Timeout") || String(e).includes("abort"); await log("generate", false, to ? "AI provider did not answer within 45 seconds" : "AI provider unreachable: " + String(e).slice(0, 150)); return out({ status: "error", reason: to ? "AI provider timed out" : "AI provider unreachable" }); }
 
   let arr: any[] = []; try { const m = text.match(/\[[\s\S]*\]/); arr = m ? JSON.parse(m[0]) : [] } catch (_) {}
   const rows: any[] = []; const rejected: string[] = [];
